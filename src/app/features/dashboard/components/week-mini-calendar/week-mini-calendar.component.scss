@@ -117,6 +117,7 @@
 }
 
 .week-mini__session {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -133,6 +134,25 @@
     height: 1.25rem;
   }
 
+  /* Séance réalisée : pastille de validation en bas à droite de l'icône. */
+  .week-mini__done {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: var(--sh-success);
+
+    sh-icon {
+      width: 0.8rem;
+      height: 0.8rem;
+    }
+  }
+
   &:hover {
     filter: brightness(1.15);
   }
@@ -147,21 +167,6 @@
 .week-mini__grid--month .week-mini__session {
   width: 2.6rem;
   height: 2.6rem;
-
-  sh-icon {
-    width: 1.6rem;
-    height: 1.6rem;
-  }
-}
-
-/* Activité réalisée : repère plein, non interactif, à côté des séances planifiées. */
-.week-mini__realized {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 50%;
 
   sh-icon {
     width: 1.6rem;

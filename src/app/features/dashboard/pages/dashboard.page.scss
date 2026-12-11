@@ -19,8 +19,9 @@
 
 .dashboard__heading {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .dashboard__title {

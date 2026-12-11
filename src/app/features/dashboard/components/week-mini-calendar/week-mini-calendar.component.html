@@ -43,7 +43,7 @@
   } @else if (loading()) {
     <p class="week-mini__status" role="status">{{ t.dashboard.miniCalendar.loading }}</p>
   } @else {
-    <ng-template #slotItems let-sessions="sessions" let-realized="realized">
+    <ng-template #slotItems let-sessions="sessions">
       <ul class="week-mini__sessions">
         @for (session of sessions; track session.id) {
           <li>
@@ -58,20 +58,12 @@
                 [name]="styleOf(session.disciplineTypeKey).icon"
                 [color]="styleOf(session.disciplineTypeKey).color"
               />
+              @if (session.status === 'realisee') {
+                <span class="week-mini__done" aria-hidden="true">
+                  <sh-icon name="check" color="var(--sh-surface)" />
+                </span>
+              }
             </button>
-          </li>
-        }
-        @for (activity of realized; track activity.id) {
-          <li>
-            <span
-              class="week-mini__realized"
-              role="img"
-              [style.background-color]="activity.discipline.color"
-              [attr.aria-label]="fill(t.dashboard.miniCalendar.realized, { label: activity.label })"
-              [attr.title]="fill(t.dashboard.miniCalendar.realized, { label: activity.label })"
-            >
-              <sh-icon [name]="activity.discipline.icon" color="var(--sh-surface)" />
-            </span>
           </li>
         }
       </ul>
@@ -105,7 +97,7 @@
           <span class="week-mini__day-label">{{ dayNumber(day.date) }}</span>
           <ng-container
             [ngTemplateOutlet]="slotItems"
-            [ngTemplateOutletContext]="{ sessions: day.sessions, realized: day.realized }"
+            [ngTemplateOutletContext]="{ sessions: day.sessions }"
           />
         </li>
       }

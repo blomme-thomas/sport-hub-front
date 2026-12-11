@@ -65,10 +65,16 @@ export class WeekMiniCalendarComponent {
     return disciplineStyleOf(typeKey);
   }
 
-  /** Libellé accessible d'une séance : discipline, heure, puis action. */
+  /** Libellé accessible d'une séance : discipline, heure, puis action ; « Réalisée » pour une séance faite. */
   protected labelOf(session: WeekMiniSession): string {
     const discipline = session.disciplineLabel ?? this.labelOfKey(session.disciplineTypeKey);
-    return fill(TEXTS.dashboard.miniCalendar.session, { discipline, time: session.startTime });
+    const label = fill(TEXTS.dashboard.miniCalendar.session, {
+      discipline,
+      time: session.startTime,
+    });
+    return session.status === 'realisee'
+      ? `${label} (${TEXTS.dashboard.miniCalendar.done})`
+      : label;
   }
 
   /** Libellé du référentiel pour une clé, ou la clé brute si la légende ne la connaît pas. */

@@ -28,6 +28,12 @@
   },
   "dashboard": {
     "title": "Tableau de bord",
+    "sync": {
+      "label": "Synchroniser les données Garmin",
+      "syncing": "Synchronisation Garmin en cours",
+      "done": "Synchronisation terminée : {created} nouvelle(s) activité(s), {updated} mise(s) à jour.",
+      "upToDate": "Synchronisation terminée : aucune nouvelle activité."
+    },
     "status": {
       "loading": "Chargement des statistiques en cours",
       "period": "Statistiques affichées sur {period}"
@@ -133,6 +139,7 @@
       "realized": "Réalisé : {label}",
       "openDay": "Ouvrir le jour {date}",
       "session": "Séance {discipline}, {time}. Ouvrir la séance",
+      "done": "Réalisée",
       "weekdays": ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."],
       "title": "Ce mois"
     },
@@ -245,12 +252,14 @@
       "swimming": "Natation",
       "other": "Autres",
       "virtualRide": "Vélo virtuel",
-      "walking": "Marche"
+      "walking": "Marche",
+      "strength": "Renforcement"
     },
     "families": {
       "running": "Course",
       "cycling": "Vélo",
-      "swimming": "Natation"
+      "swimming": "Natation",
+      "strength": "Renforcement"
     },
     "kpisLabel": "Indicateurs de la période"
   },

@@ -18,7 +18,7 @@ export function statsTestProviders() {
   return [
     provideHttpClient(withFetch(), withInterceptors([errorInterceptor])),
     { provide: API_BASE_URL, useValue: API_URL },
-    { provide: NzMessageService, useValue: { error: vi.fn() } },
+    { provide: NzMessageService, useValue: { error: vi.fn(), success: vi.fn() } },
     NzModalService,
     { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
   ];

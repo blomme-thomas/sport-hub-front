@@ -117,9 +117,10 @@ export class CreneauxPage {
         untracked(() => this.library.reload());
       }
     });
-    // Une séance supprimée depuis sa fiche disparaît de la semaine affichée.
+    // Une séance supprimée depuis sa fiche disparaît de la semaine affichée ; une activité associée ou dissociée
+    // change son statut « réalisée ».
     effect(() => {
-      if (this.sessionModal.deletions() > 0) {
+      if (this.sessionModal.deletions() > 0 || this.sessionModal.activityLinks() > 0) {
         untracked(() => this.state.reload());
       }
     });

@@ -16,7 +16,7 @@ describe('RecipeCardComponent', () => {
   it('affiche le repas et les totaux fournis par le back', async () => {
     await render(RecipeCardComponent, { inputs: { recipe, detail } });
 
-    expect(screen.getByText('Midi')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Midi' })).toBeInTheDocument();
     expect(screen.getByText('437,5')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: /Répartition des calories : Protéines 49 %/ }),

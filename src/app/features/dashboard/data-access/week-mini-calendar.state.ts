@@ -4,17 +4,14 @@ import { AppError } from '../../../core/http/app-error';
 import { toAppError } from '../../../core/http/problem-details.mapper';
 import { addIsoDays, localIsoDate } from '../../../shared/utils/iso-date';
 import { isoWeekOf, mondayOfIsoWeek } from '../../../shared/utils/iso-week';
-import { disciplineStyleOf } from '../../../shared/ui/discipline/discipline-style';
 import {
   FAMILY_LABELS,
-  type WeekMiniActivity,
   type WeekMiniDiscipline,
   type WeekMiniLegendEntry,
   type WeekMiniSession,
 } from '../models/week-mini-calendar.model';
 import type { ActivitySummaryApi } from '../models/recent-activity.api-model';
 import { RecentActivitiesApi } from './recent-activities.api';
-import { toRecentActivity } from './recent-activities.mapper';
 import { WeekSessionsApi } from './week-sessions.api';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -22,13 +19,12 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const ACTIVITY_PAGE_SIZE = 100;
 
 /**
- * Case du mini-calendrier : sa date, ses séances planifiées triées par heure, ses activités réalisées,
+ * Case du mini-calendrier : sa date, ses séances (planifiées ou réalisées) triées par heure,
  * et si elle appartient à la période affichée.
  */
 export interface WeekMiniDay {
   date: string;
   sessions: WeekMiniSession[];
-  realized: WeekMiniActivity[];
   inPeriod: boolean;
 }
 
@@ -75,7 +71,6 @@ export class WeekMiniCalendarState {
     for (const session of this.sessionsValue()) {
       byDate.set(session.date, [...(byDate.get(session.date) ?? []), session]);
     }
-    const realizedByDate = this.realizedByDate();
     return datesBetween(from, to).map((date) => ({
       date,
       inPeriod: date >= start && date <= end,
@@ -85,20 +80,16 @@ export class WeekMiniCalendarState {
           ...session,
           disciplineLabel: this.disciplineLabelOf(session.disciplineTypeKey),
         })),
-      realized: realizedByDate.get(date) ?? [],
     }));
   });
 
   /**
-   * Légende : une entrée par famille de sport présente sur la période (vélo pour indoor cycling et vélo virtuel).
+   * Légende : une entrée par famille de sport des séances de la période (vélo pour indoor cycling et vélo virtuel).
    * Un type absent du référentiel garde sa propre entrée.
    */
   readonly legend = computed<WeekMiniLegendEntry[]>(() => {
     const labels = this.labelsValue();
-    const types = new Set([
-      ...this.sessionsValue().map((session) => session.disciplineTypeKey),
-      ...this.activitiesValue().map((activity) => activity.type),
-    ]);
+    const types = new Set(this.sessionsValue().map((session) => session.disciplineTypeKey));
     const entries = new Map<string, WeekMiniLegendEntry>();
     for (const typeKey of types) {
       const discipline = labels.get(typeKey);
@@ -117,32 +108,19 @@ export class WeekMiniCalendarState {
     return this.labelsValue().get(typeKey)?.label ?? typeKey;
   }
 
-  /** Activités réalisées regroupées par jour local ; les activités hors de la plage sont ignorées par la grille. */
   /** Séances planifiées et activités réalisées d'un jour, pour la modale du jour. */
   dayOf(iso: string): { sessions: WeekMiniSession[]; activities: ActivitySummaryApi[] } {
     return {
-      sessions: this.sessionsValue().filter((session) => session.date === iso),
+      sessions: this.sessionsValue()
+        .filter((session) => session.date === iso)
+        .map((session) => ({
+          ...session,
+          disciplineLabel: this.disciplineLabelOf(session.disciplineTypeKey),
+        })),
       activities: this.activitiesValue().filter(
         (item) => localIsoDate(new Date(item.startedAt)) === iso,
       ),
     };
-  }
-
-  private realizedByDate(): Map<string, WeekMiniActivity[]> {
-    const byDate = new Map<string, WeekMiniActivity[]>();
-    const now = new Date();
-    for (const item of this.activitiesValue()) {
-      const date = localIsoDate(new Date(item.startedAt));
-      const recent = toRecentActivity(item, now);
-      const activity: WeekMiniActivity = {
-        id: item.id,
-        label: `${recent.typeLabel}, ${recent.durationLabel}`,
-        startTime: localTimeOf(new Date(item.startedAt)),
-        discipline: disciplineStyleOf(item.type),
-      };
-      byDate.set(date, [...(byDate.get(date) ?? []), activity]);
-    }
-    return byDate;
   }
 
   constructor() {
@@ -231,11 +209,6 @@ function shiftPeriod(anchor: string, count: number): string {
   const year = Number(anchor.slice(0, 4));
   const month = Number(anchor.slice(5, 7)) - 1 + count;
   return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-}
-
-/** Heure locale d'un instant, au format `HH:mm`. */
-function localTimeOf(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
 function lastDayOfMonth(iso: string): string {

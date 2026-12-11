@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { IconComponent } from '@shared/ui/icon/icon.component';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import {
   CardDetailModalComponent,
@@ -50,6 +51,7 @@ import { WeeklyReviewState } from '../data-access/weekly-review.state';
 import { RecentActivitiesState } from '../data-access/recent-activities.state';
 import { UpcomingSessionsState } from '../data-access/upcoming-sessions.state';
 import { WeekMiniCalendarState } from '../data-access/week-mini-calendar.state';
+import { GarminSyncState } from '../data-access/garmin-sync.state';
 import type { DashboardPeriod } from '../models/training-stats.model';
 import { SessionModalService } from '@core/layout/session-modal.service';
 import { fill, TEXTS } from '@shared/texts/texts';
@@ -96,6 +98,7 @@ const AXIS_UNITS: Partial<Record<DashboardKpi['id'], string>> = {
     WeekMiniCalendarState,
     DashboardAdviceState,
     WeeklyGoalState,
+    GarminSyncState,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -121,7 +124,10 @@ export class DashboardPage {
 
   private readonly sessionModal = inject(SessionModalService);
 
+  protected readonly garminSync = inject(GarminSyncState);
+
   private readonly modal = inject(NzModalService);
+  private readonly messages = inject(NzMessageService);
   private readonly viewContainer = inject(ViewContainerRef);
 
   constructor() {
@@ -134,9 +140,18 @@ export class DashboardPage {
         });
       }
     });
+    // Une activité associée ou dissociée depuis une fiche change le statut « réalisée » du mini-calendrier.
+    effect(() => {
+      if (this.sessionModal.activityLinks() > 0) {
+        untracked(() => this.miniCalendar.reload());
+      }
+    });
   }
 
   protected readonly statusMessage = computed(() => {
+    if (this.garminSync.isSyncing()) {
+      return TEXTS.dashboard.sync.syncing;
+    }
     if (this.state.isLoading()) {
       return TEXTS.dashboard.status.loading;
     }
@@ -144,6 +159,24 @@ export class DashboardPage {
       ? fill(TEXTS.dashboard.status.period, { period: PERIOD_WORDS[this.state.period()] })
       : '';
   });
+
+  /** Synchronise Garmin à la demande, puis recharge les blocs qui dépendent des activités. Un échec est déjà notifié par l'intercepteur. */
+  protected async syncGarmin(): Promise<void> {
+    const result = await this.garminSync.sync();
+    if (result === null) {
+      return;
+    }
+    this.messages.success(
+      result.created + result.updated === 0
+        ? TEXTS.dashboard.sync.upToDate
+        : fill(TEXTS.dashboard.sync.done, { created: result.created, updated: result.updated }),
+    );
+    this.state.reload();
+    this.kpis.reload();
+    this.recent.reload();
+    this.weeklyGoal.reload();
+    this.miniCalendar.reload();
+  }
 
   /** Vue détaillée d'un indicateur (story #91). */
   protected openKpi(kpi: DashboardKpi): void {

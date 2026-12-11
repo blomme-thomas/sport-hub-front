@@ -6,6 +6,7 @@ import { activityCommentsHandlers } from './activity-comments.handlers';
 import { sessionExportsHandlers } from './session-exports.handlers';
 import { dashboardAdviceHandlers } from './dashboard-advice.handlers';
 import { dashboardKpisHandlers } from './dashboard-kpis.handlers';
+import { garminSyncHandlers } from './garmin-sync.handlers';
 import { shoppingListHandlers } from './shopping-list.handlers';
 import { goalsHandlers } from './goals.handlers';
 import { healthHandlers } from './health.handlers';
@@ -33,6 +34,7 @@ export const handlers = [
   ...activityCommentsHandlers,
   ...sessionExportsHandlers,
   ...dashboardKpisHandlers,
+  ...garminSyncHandlers,
   ...dashboardAdviceHandlers,
   ...weeklyGoalHandlers,
   ...userSettingsHandlers,

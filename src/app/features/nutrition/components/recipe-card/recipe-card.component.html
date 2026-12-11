@@ -8,9 +8,16 @@
     {{ recipe().name }}
   </button>
 
-  <span class="recipe-card__tags">
+  <span class="recipe-card__meals">
     @for (mealTag of recipe().mealTags; track mealTag) {
-      <span class="recipe-card__tag recipe-card__tag--{{ mealTag }}">{{ mealLabel(mealTag) }}</span>
+      <span
+        class="recipe-card__meal recipe-card__meal--{{ mealTag }}"
+        role="img"
+        [attr.aria-label]="mealLabel(mealTag)"
+        [attr.title]="mealLabel(mealTag)"
+      >
+        <sh-icon [name]="mealIcon(mealTag)" />
+      </span>
     }
   </span>
 

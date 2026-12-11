@@ -6,8 +6,6 @@ import type { ActivityCommentApi } from '../models/activity-comment.api-model';
 import { ActivityCommentApiService } from './activity-comment.api';
 import { SessionState } from './session.state';
 
-const NOT_FOUND = 404;
-
 /** L'intercepteur HTTP renvoie déjà une `AppError` : elle est reprise telle quelle. */
 function asAppError(error: unknown): AppError {
   return error instanceof AppError ? error : toAppError(error);
@@ -33,17 +31,8 @@ export class ActivityCommentState {
 
   private readonly commentResource = resource<ActivityCommentApi | null, string | undefined>({
     params: () => this.linkedActivityId(),
-    loader: async ({ params }) => {
-      try {
-        return await firstValueFrom(this.api.get(params));
-      } catch (failure: unknown) {
-        // Une activité sans commentaire (404) est un état normal, pas une erreur.
-        if (asAppError(failure).status === NOT_FOUND) {
-          return null;
-        }
-        throw failure;
-      }
-    },
+    // Une activité sans commentaire répond 204 sans corps : la lecture renvoie `null`, sans erreur.
+    loader: ({ params }) => firstValueFrom(this.api.get(params)),
   });
 
   /** Commentaire stocké, `null` s'il n'en existe pas encore. */

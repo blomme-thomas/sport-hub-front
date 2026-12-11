@@ -2,6 +2,7 @@ import { provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { describe, expect, it, vi } from 'vitest';
 import {
   emptyStatsResponse,
@@ -27,6 +28,33 @@ function pageProviders() {
 }
 
 describe('DashboardPage', () => {
+  it('lance la synchronisation Garmin depuis le bouton et affiche le résumé', async () => {
+    trackStats();
+    const synced: string[] = [];
+    server.use(
+      http.post('*/api/garmin-sync/run', () => {
+        synced.push('POST');
+        return HttpResponse.json({ created: 2, updated: 0, ignored: 5 });
+      }),
+    );
+    const success = vi.fn();
+
+    await render(DashboardPage, {
+      providers: [
+        ...pageProviders(),
+        { provide: NzMessageService, useValue: { error: vi.fn(), success } },
+      ],
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Synchroniser les données Garmin' }));
+
+    await waitFor(() => {
+      expect(synced).toEqual(['POST']);
+      expect(success).toHaveBeenCalledWith(
+        'Synchronisation terminée : 2 nouvelle(s) activité(s), 0 mise(s) à jour.',
+      );
+    });
+  });
+
   it('affiche le titre de la page Tableau de bord', async () => {
     trackStats();
 

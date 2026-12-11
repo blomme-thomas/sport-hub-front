@@ -61,6 +61,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Consigne en zone de texte : la hauteur suit le contenu, sans barre de défilement ni redimensionnement. */
+textarea[nz-input] {
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+
 .module__meta {
   color: var(--sh-text-muted);
   font-size: 0.875rem;
