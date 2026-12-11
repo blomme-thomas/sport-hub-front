@@ -3,13 +3,12 @@
 @use './app/shared/ui/modal/modal';
 @use './app/shared/ui/controls/controls';
 
-/* Pas de barre de défilement globale : la page reste défilante (molette, tactile, clavier), mais la barre est masquée. */
-html {
+/* Aucune barre de défilement dans l'app : tout élément reste défilant (molette, trackpad, tactile, clavier), mais sa barre est masquée. */
+* {
   scrollbar-width: none;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
+*::-webkit-scrollbar {
   display: none;
 }
 

@@ -51,11 +51,16 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, 12rem);
   justify-content: start;
-  align-items: start;
+  align-items: stretch;
   gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  /* Toutes les cartes d'une ligne ont la même hauteur (la plus haute de la ligne). */
+  > li {
+    display: flex;
+  }
 }
 
 .recipes-panel__status {

@@ -13,6 +13,8 @@ export class SessionModalService {
   readonly backToDay = signal(false);
   /** Nombre de séances supprimées depuis le chargement : les listes qui affichent des séances se rechargent à chaque changement. */
   readonly deletions = signal(0);
+  /** Nombre d'associations ou dissociations d'activité faites depuis la fiche : le statut « réalisée » des listes change. */
+  readonly activityLinks = signal(0);
 
   open(sessionId: string, options: { backToDay?: boolean } = {}): void {
     this.title.set(null);
@@ -30,5 +32,10 @@ export class SessionModalService {
   markDeleted(): void {
     this.deletions.update((count) => count + 1);
     this.close();
+  }
+
+  /** Signale aux listes qui affichent le statut des séances qu'une activité a été associée ou dissociée. */
+  markActivityLinkChanged(): void {
+    this.activityLinks.update((count) => count + 1);
   }
 }

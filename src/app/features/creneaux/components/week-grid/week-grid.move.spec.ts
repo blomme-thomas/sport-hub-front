@@ -61,8 +61,8 @@ describe('WeekGridComponent : déplacement', () => {
   beforeAll(() => {
     globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
     Element.prototype.setPointerCapture = vi.fn();
-    // 1160 px de haut : la grille mesure 72 px par heure, comme les positions attendues ci-dessous.
-    vi.stubGlobal('innerHeight', 1160);
+    // 1520 px de haut : la grille mesure 96 px par heure, comme les positions attendues ci-dessous.
+    vi.stubGlobal('innerHeight', 1520);
   });
 
   afterAll(() => {
@@ -78,10 +78,10 @@ describe('WeekGridComponent : déplacement', () => {
     });
     const block = screen.getByRole('button', { name: /09:00 – 10:30/ });
 
-    // 48 px = une heure dans la grille ; pas de colonne détectée en jsdom, le jour ne change pas.
-    fireEvent.pointerDown(block, { clientX: 10, clientY: 150, button: 0, pointerId: 1 });
-    fireEvent.pointerMove(block, { clientX: 10, clientY: 222, pointerId: 1 });
-    fireEvent.pointerUp(block, { clientX: 10, clientY: 222, pointerId: 1 });
+    // 96 px = une heure dans la grille ; pas de colonne détectée en jsdom, le jour ne change pas.
+    fireEvent.pointerDown(block, { clientX: 10, clientY: 200, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(block, { clientX: 10, clientY: 296, pointerId: 1 });
+    fireEvent.pointerUp(block, { clientX: 10, clientY: 296, pointerId: 1 });
 
     expect(moved).toHaveBeenCalledWith({
       kind: 'slot',
@@ -100,9 +100,9 @@ describe('WeekGridComponent : déplacement', () => {
     });
     const block = screen.getByRole('button', { name: /^Séance/ });
 
-    fireEvent.pointerDown(block, { clientX: 10, clientY: 150, button: 0, pointerId: 1 });
-    fireEvent.pointerMove(block, { clientX: 10, clientY: 78, pointerId: 1 });
-    fireEvent.pointerUp(block, { clientX: 10, clientY: 78, pointerId: 1 });
+    fireEvent.pointerDown(block, { clientX: 10, clientY: 200, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(block, { clientX: 10, clientY: 104, pointerId: 1 });
+    fireEvent.pointerUp(block, { clientX: 10, clientY: 104, pointerId: 1 });
 
     expect(moved).toHaveBeenCalledWith({
       kind: 'session',
@@ -120,9 +120,9 @@ describe('WeekGridComponent : déplacement', () => {
     });
     const block = screen.getByRole('button', { name: /^Séance/ });
 
-    fireEvent.pointerDown(block, { clientX: 10, clientY: 150, button: 0, pointerId: 1 });
-    fireEvent.pointerMove(block, { clientX: 10, clientY: 222, pointerId: 1 });
-    fireEvent.pointerUp(block, { clientX: 10, clientY: 222, pointerId: 1 });
+    fireEvent.pointerDown(block, { clientX: 10, clientY: 200, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(block, { clientX: 10, clientY: 296, pointerId: 1 });
+    fireEvent.pointerUp(block, { clientX: 10, clientY: 296, pointerId: 1 });
 
     expect(moved).toHaveBeenCalledWith({
       kind: 'session',
@@ -141,8 +141,8 @@ describe('WeekGridComponent : déplacement', () => {
     });
     const block = screen.getByRole('button', { name: /09:00 – 10:30/ });
 
-    fireEvent.pointerDown(block, { clientX: 10, clientY: 150, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(block, { clientX: 10, clientY: 152, pointerId: 1 });
+    fireEvent.pointerDown(block, { clientX: 10, clientY: 200, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(block, { clientX: 10, clientY: 202, pointerId: 1 });
     fireEvent.click(block);
 
     expect(moved).not.toHaveBeenCalled();

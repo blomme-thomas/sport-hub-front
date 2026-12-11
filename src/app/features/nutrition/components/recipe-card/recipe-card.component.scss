@@ -1,11 +1,13 @@
 :host {
-  display: block;
+  display: flex;
+  flex: 1;
 }
 
 /* Toute la carte est cliquable : le bouton du nom s'étend à la carte entière (::after). */
 .recipe-card {
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 0.625rem;
   width: 100%;
@@ -37,6 +39,8 @@
   font-weight: 600;
   text-align: left;
   overflow-wrap: anywhere;
+  /* Réserve la place de la colonne des repas, en bas à droite, sans chevaucher le nom. */
+  padding-right: 1.75rem;
   cursor: pointer;
 
   /* z-index : la zone cliquable passe au-dessus de l'anneau (ses positions absolues viennent après dans le DOM). */
@@ -53,18 +57,31 @@
   }
 }
 
-.recipe-card__tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
+/* Repas en pictogrammes, en bas à droite. Non cliquables : le clic traverse vers la carte. */
+.recipe-card__meals {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  pointer-events: none;
 }
 
-.recipe-card__tag {
-  padding: 0.125rem 0.5rem;
+.recipe-card__meal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 999px;
   color: var(--sh-text-on-accent);
-  font-size: 0.75rem;
-  font-weight: 500;
+
+  sh-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 
   &--matin {
     background: var(--sh-orange);
@@ -80,6 +97,8 @@
 }
 
 .recipe-card__split {
+  /* Les anneaux restent alignés en bas de la carte, quelle que soit la longueur du nom. */
+  margin-top: auto;
   --macro-split-size: 5.5rem;
   --macro-split-center: var(--sh-surface-raised);
   --macro-split-wrap: nowrap;

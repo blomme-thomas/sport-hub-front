@@ -65,8 +65,8 @@ describe('WeekGridComponent', () => {
   beforeAll(() => {
     globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
     Element.prototype.setPointerCapture = vi.fn();
-    // 1160 px de haut : la grille mesure 72 px par heure, comme les positions attendues ci-dessous.
-    vi.stubGlobal('innerHeight', 1160);
+    // 1520 px de haut : la grille mesure 96 px par heure (minimum du composant), comme les positions attendues ci-dessous.
+    vi.stubGlobal('innerHeight', 1520);
   });
 
   afterAll(() => {
@@ -112,10 +112,10 @@ describe('WeekGridComponent', () => {
     const { rangeSelected } = await renderGrid([]);
     const column = screen.getByRole('group', { name: 'mardi 10 novembre 2026' });
 
-    // Hauteur d'une heure = 72 px ; la grille commence à 07:00 : 144 px = 09:00, 216 px = 10:00.
-    fireEvent.pointerDown(column, { clientY: 144, button: 0, pointerId: 1 });
-    fireEvent.pointerMove(column, { clientY: 216, pointerId: 1 });
-    fireEvent.pointerUp(column, { clientY: 216, pointerId: 1 });
+    // Hauteur d'une heure = 96 px ; la grille commence à 07:00 : 192 px = 09:00, 288 px = 10:00.
+    fireEvent.pointerDown(column, { clientY: 192, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(column, { clientY: 288, pointerId: 1 });
+    fireEvent.pointerUp(column, { clientY: 288, pointerId: 1 });
 
     expect(rangeSelected).toHaveBeenCalledWith({
       date: TUESDAY,
@@ -128,8 +128,8 @@ describe('WeekGridComponent', () => {
     const { rangeSelected } = await renderGrid([]);
     const column = screen.getByRole('group', { name: 'mardi 10 novembre 2026' });
 
-    fireEvent.pointerDown(column, { clientY: 144, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(column, { clientY: 144, pointerId: 1 });
+    fireEvent.pointerDown(column, { clientY: 192, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(column, { clientY: 192, pointerId: 1 });
 
     expect(rangeSelected).toHaveBeenCalledWith({
       date: TUESDAY,
@@ -142,8 +142,9 @@ describe('WeekGridComponent', () => {
     const { rangeSelected } = await renderGrid([]);
     const column = screen.getByRole('group', { name: 'mardi 10 novembre 2026' });
 
-    fireEvent.pointerDown(column, { clientY: 1400, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(column, { clientY: 1400, pointerId: 1 });
+    // 1500 px : au-delà de la fin de la journée, le pointeur est borné à 22:00
+    fireEvent.pointerDown(column, { clientY: 1500, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(column, { clientY: 1500, pointerId: 1 });
 
     expect(rangeSelected).toHaveBeenCalledWith({
       date: TUESDAY,
@@ -156,11 +157,11 @@ describe('WeekGridComponent', () => {
     const { rangeSelected } = await renderGrid([]);
     const column = screen.getByRole('group', { name: 'mardi 10 novembre 2026' });
 
-    // Grille à partir de 7 h, 72 px par heure : 9 h 00 = 144 px, 9 h 20 = 168 px (arrondi à 9 h 15).
-    fireEvent.pointerDown(column, { clientY: 144, button: 0, pointerId: 1 });
-    fireEvent.pointerMove(column, { clientY: 168, pointerId: 1 });
+    // Grille à partir de 7 h, 96 px par heure : 9 h 00 = 192 px, 9 h 20 = 224 px (arrondi à 9 h 15).
+    fireEvent.pointerDown(column, { clientY: 192, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(column, { clientY: 224, pointerId: 1 });
     expect(screen.getByText('09:00 – 09:15')).toBeInTheDocument();
-    fireEvent.pointerUp(column, { clientY: 168, pointerId: 1 });
+    fireEvent.pointerUp(column, { clientY: 224, pointerId: 1 });
 
     expect(rangeSelected).toHaveBeenCalledWith({
       date: TUESDAY,
@@ -173,8 +174,8 @@ describe('WeekGridComponent', () => {
     const { rangeSelected } = await renderGrid([libre]);
     const slotButton = screen.getByRole('button', { name: /09:00 – 10:30/ });
 
-    fireEvent.pointerDown(slotButton, { clientY: 144, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(slotButton, { clientY: 144, pointerId: 1 });
+    fireEvent.pointerDown(slotButton, { clientY: 192, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(slotButton, { clientY: 192, pointerId: 1 });
 
     expect(rangeSelected).not.toHaveBeenCalled();
   });

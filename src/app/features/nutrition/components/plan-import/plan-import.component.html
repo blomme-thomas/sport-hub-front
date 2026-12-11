@@ -30,7 +30,7 @@
         <ul class="plan-import__issues">
           @for (issue of failure.fieldErrors; track $index) {
             <li>
-              <code>{{ issue.field }}</code> : {{ issue.message }}
+              {{ issue.message }}
             </li>
           }
         </ul>

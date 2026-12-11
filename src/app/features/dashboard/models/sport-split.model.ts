@@ -1,5 +1,5 @@
 /** Famille de sport de la répartition : course, cyclisme, natation, autres. */
-export type SportFamily = 'running' | 'cycling' | 'swimming' | 'other';
+export type SportFamily = 'running' | 'cycling' | 'swimming' | 'strength' | 'other';
 
 /** Part d'un sport dans la période, prête à l'affichage. */
 export interface SportShare {

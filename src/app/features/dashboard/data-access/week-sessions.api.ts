@@ -40,12 +40,13 @@ export class WeekSessionsApi {
       .pipe(
         map((response) =>
           response.items
-            .filter((item) => item.status === 'planifiee')
+            .filter((item) => item.status === 'planifiee' || item.status === 'realisee')
             .map((item) => ({
               id: item.sessionId,
               date: item.date,
               startTime: item.startTime,
               disciplineTypeKey: item.disciplineTypeKey,
+              status: item.status === 'realisee' ? 'realisee' : 'planifiee',
             })),
         ),
       );

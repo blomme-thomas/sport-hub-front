@@ -1,6 +1,19 @@
 <header class="dashboard__header">
   <div class="dashboard__heading">
     <h1 class="dashboard__title">{{ t.dashboard.title }}</h1>
+    <button
+      nz-button
+      nzType="default"
+      nzShape="circle"
+      type="button"
+      class="dashboard__sync"
+      [nzLoading]="garminSync.isSyncing()"
+      [attr.aria-label]="t.dashboard.sync.label"
+      [attr.title]="t.dashboard.sync.label"
+      (click)="syncGarmin()"
+    >
+      <sh-icon name="sync" />
+    </button>
   </div>
   <sh-period-selector [value]="state.period()" (changed)="state.setPeriod($event)" />
 </header>

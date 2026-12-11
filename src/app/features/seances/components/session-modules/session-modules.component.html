@@ -82,16 +82,16 @@
             <label [attr.for]="'module-instruction-' + row.module.key">{{
               t.seances.modules.instruction
             }}</label>
-            <input
+            <textarea
               nz-input
-              type="text"
+              rows="2"
               [maxLength]="maxInstructionLength"
               [id]="'module-instruction-' + row.module.key"
               [value]="row.module.instruction"
               (input)="
                 instructionChanged.emit({ key: row.module.key, instruction: valueOf($event) })
               "
-            />
+            ></textarea>
           </div>
 
           @if (row.zones) {

@@ -7,12 +7,19 @@ export interface SportDurationInput {
   readonly durationSeconds: number;
 }
 
-const FAMILY_ORDER: readonly SportFamily[] = ['running', 'cycling', 'swimming', 'other'];
+const FAMILY_ORDER: readonly SportFamily[] = [
+  'running',
+  'cycling',
+  'swimming',
+  'strength',
+  'other',
+];
 
 const FAMILY_LABELS: Record<SportFamily, string> = {
   running: TEXTS.dashboard.sports.running,
   cycling: TEXTS.dashboard.sports.cycling,
   swimming: TEXTS.dashboard.sports.swimming,
+  strength: TEXTS.dashboard.sports.strength,
   other: TEXTS.dashboard.sports.other,
 };
 
@@ -20,7 +27,8 @@ const FAMILY_COLORS: Record<SportFamily, string> = {
   running: '--sh-accent-text',
   cycling: '--sh-success',
   swimming: '--sh-orange',
-  other: '--sh-violet',
+  strength: '--sh-violet',
+  other: '--sh-teal',
 };
 
 /**

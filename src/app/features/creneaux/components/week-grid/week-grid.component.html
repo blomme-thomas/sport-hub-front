@@ -52,21 +52,26 @@
                 (pointerup)="onBlockPointerUp($event)"
                 (pointercancel)="onBlockPointerUp($event)"
               >
-                @if (block.kind === 'session' && block.icon) {
-                  <span class="week-grid__slot-head">
-                    <sh-icon [name]="block.icon" [color]="block.color" />
-                  </span>
-                }
-                @if (block.done) {
-                  <span class="week-grid__done" aria-hidden="true">
-                    <sh-icon name="check" color="var(--sh-success)" />
-                  </span>
-                }
-                @if (block.session; as session) {
-                  @if (session.title) {
-                    <span class="week-grid__slot-title">{{ session.title }}</span>
+                <span class="week-grid__slot-line">
+                  @if (block.kind === 'session' && block.icon) {
+                    <span class="week-grid__slot-head">
+                      <sh-icon
+                        [name]="block.icon"
+                        [color]="block.done ? 'var(--sh-surface)' : block.color"
+                      />
+                    </span>
                   }
-                }
+                  @if (block.done) {
+                    <span class="week-grid__done" aria-hidden="true">
+                      <sh-icon name="check" color="var(--sh-surface)" />
+                    </span>
+                  }
+                  @if (block.session; as session) {
+                    @if (session.title) {
+                      <span class="week-grid__slot-title">{{ session.title }}</span>
+                    }
+                  }
+                </span>
                 <span class="week-grid__slot-time">{{ block.timeRange }}</span>
                 @if (block.slot?.recurrence === 'hebdomadaire') {
                   <span class="week-grid__slot-tag">{{ t.creneaux.session.recurrence }}</span>

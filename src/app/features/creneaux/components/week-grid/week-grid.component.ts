@@ -20,9 +20,12 @@ import type { Slot, SlotDefaults } from '../../models/slot.model';
 import type { WeekDay } from '../../models/week-day.model';
 import { fill, TEXTS } from '@shared/texts/texts';
 
-/** Hauteur d'une heure dans la grille, en pixels : au maximum, et au minimum sur un petit écran. */
-const PX_PER_HOUR_MAX = 72;
-const PX_PER_HOUR_MIN = 30;
+/**
+ * Hauteur d'une heure dans la grille, en pixels. Au minimum 96 px : une séance de 30 min tient sur deux lignes
+ * (titre, puis heure), et la grille défile plutôt que de rétrécir. Au maximum 120 px sur les grands écrans.
+ */
+const PX_PER_HOUR_MAX = 120;
+const PX_PER_HOUR_MIN = 96;
 /** Espace laissé sous la grille et hauteur de la ligne des jours : la grille prend le reste de la fenêtre. */
 const BOTTOM_MARGIN_PX = 48;
 const DAY_HEADER_PX = 32;

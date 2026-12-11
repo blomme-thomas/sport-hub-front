@@ -1,12 +1,15 @@
-import type { DisciplineStyle } from '../../../shared/ui/discipline/discipline-style';
 import { TEXTS } from '@shared/texts/texts';
 
-/** Séance planifiée affichée dans le mini-calendrier. `startTime` est toujours renseignée (`HH:mm`). */
+/**
+ * Séance planifiée ou réalisée affichée dans le mini-calendrier. `startTime` est toujours renseignée (`HH:mm`).
+ * `status` absent vaut `planifiee`.
+ */
 export interface WeekMiniSession {
   id: string;
   date: string;
   startTime: string;
   disciplineTypeKey: string;
+  status?: 'planifiee' | 'realisee';
   /** Libellé du référentiel pour le type de la séance, renseigné par l'état. */
   disciplineLabel?: string;
 }
@@ -24,16 +27,6 @@ export const FAMILY_LABELS: Readonly<Record<string, string>> = {
   swimming: TEXTS.dashboard.families.swimming,
   other: TEXTS.dashboard.sports.other,
 };
-
-/** Activité réalisée affichée dans le mini-calendrier, en lecture seule. */
-export interface WeekMiniActivity {
-  id: string;
-  /** Libellé accessible : « Course à pied, 45 min ». */
-  label: string;
-  /** Heure de début, locale, au format `HH:mm`. */
-  startTime: string;
-  discipline: DisciplineStyle;
-}
 
 /** Libellé d'une discipline présente sur la semaine, pour la légende. */
 export interface WeekMiniLegendEntry {

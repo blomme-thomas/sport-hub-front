@@ -65,7 +65,7 @@ describe('PlanImportComponent', () => {
     expect(saved).toHaveBeenCalledWith(JSON.parse(FOODS_FILE));
   });
 
-  it('affiche chaque erreur renvoyée par le back avec son chemin', async () => {
+  it('affiche le message de chaque erreur renvoyée par le back, sans son chemin', async () => {
     const serverError = new AppError({
       code: 'FOOD_IMPORT_INVALID',
       status: 400,
@@ -76,8 +76,8 @@ describe('PlanImportComponent', () => {
 
     await dropJsonFile(jsonFileDropZone(ZONE), FOODS_FILE);
 
-    expect(screen.getByText('aliments[1].categories')).toBeInTheDocument();
-    expect(screen.getByText(/catégorie inconnue/)).toBeInTheDocument();
+    expect(screen.queryByText(/aliments\[1\]\.categories/)).not.toBeInTheDocument();
+    expect(screen.getByText('catégorie inconnue')).toBeInTheDocument();
   });
 
   it('émet l’annulation depuis le bouton Annuler', async () => {

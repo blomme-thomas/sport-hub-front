@@ -10,9 +10,9 @@ export class ActivityCommentApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
 
-  /** Commentaire stocké, sans appel au modèle. 404 si l'activité n'en a pas. */
-  get(activityId: string): Observable<ActivityCommentApi> {
-    return this.http.get<ActivityCommentApi>(
+  /** Commentaire stocké, sans appel au modèle. `null` (204 sans corps) si l'activité n'en a pas encore. */
+  get(activityId: string): Observable<ActivityCommentApi | null> {
+    return this.http.get<ActivityCommentApi | null>(
       `${this.baseUrl}/activities/${encodeURIComponent(activityId)}/comment`,
     );
   }

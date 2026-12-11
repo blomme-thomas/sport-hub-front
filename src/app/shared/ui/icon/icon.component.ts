@@ -17,11 +17,15 @@ export type IconName =
   | 'ban'
   | 'arrow-left'
   | 'undo'
+  | 'sync'
   | 'expand'
   | 'run'
   | 'bike'
   | 'swim'
-  | 'strength';
+  | 'strength'
+  | 'sunrise'
+  | 'sun'
+  | 'moon';
 
 /** Icône décorative : le libellé qui l'accompagne porte l'information, donc elle est masquée aux lecteurs d'écran. */
 @Component({
@@ -77,6 +81,18 @@ export type IconName =
         @case ('trash') {
           <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
         }
+        @case ('sunrise') {
+          <path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 4v4M4.9 9.9l2.8 2.8M19.1 9.9l-2.8 2.8" />
+        }
+        @case ('sun') {
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"
+          />
+        }
+        @case ('moon') {
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        }
         @case ('flag') {
           <path d="M5 21V4M5 4h12l-2 4 2 4H5" />
         }
@@ -98,6 +114,11 @@ export type IconName =
         }
         @case ('strength') {
           <path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12" />
+        }
+        @case ('sync') {
+          <path
+            d="M20 11a8 8 0 0 0-14.9-3.9L4 9M4 4v5h5M4 13a8 8 0 0 0 14.9 3.9L20 15M20 20v-5h-5"
+          />
         }
         @case ('expand') {
           <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />

@@ -85,6 +85,29 @@ describe('WeekMiniCalendarComponent', () => {
     expect(dayNumberOf(courseButton)).toBe('11');
   });
 
+  it('marque une séance réalisée d’une pastille et l’annonce dans son libellé', async () => {
+    await render(WeekMiniCalendarComponent, {
+      inputs: {
+        days: days({ [WEDNESDAY]: [{ ...course, status: 'realisee' }], [MONDAY]: [velo] }),
+        legend,
+      },
+      on: {
+        previous: vi.fn(),
+        next: vi.fn(),
+        current: vi.fn(),
+        retry: vi.fn(),
+        sessionSelected: vi.fn(),
+      },
+    });
+
+    const done = screen.getByRole('button', {
+      name: 'Séance Course à pied, 18:00. Ouvrir la séance (Réalisée)',
+    });
+    expect(done.querySelector('.week-mini__done')).not.toBeNull();
+    const planned = screen.getByRole('button', { name: 'Séance Vélo, 07:00. Ouvrir la séance' });
+    expect(planned.querySelector('.week-mini__done')).toBeNull();
+  });
+
   it('émet l’identifiant de la séance au clic', async () => {
     const sessionSelected = vi.fn();
     await render(WeekMiniCalendarComponent, {
