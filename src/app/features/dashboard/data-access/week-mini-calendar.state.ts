@@ -5,6 +5,10 @@ import { toAppError } from '../../../core/http/problem-details.mapper';
 import { addIsoDays, localIsoDate } from '../../../shared/utils/iso-date';
 import { isoWeekOf, mondayOfIsoWeek } from '../../../shared/utils/iso-week';
 import {
+  disciplineStyleOf,
+  type DisciplineStyle,
+} from '../../../shared/ui/discipline/discipline-style';
+import {
   FAMILY_LABELS,
   type WeekMiniDiscipline,
   type WeekMiniLegendEntry,
@@ -25,7 +29,17 @@ const ACTIVITY_PAGE_SIZE = 100;
 export interface WeekMiniDay {
   date: string;
   sessions: WeekMiniSession[];
+  /** Activités réalisées du jour, affichées comme repères non interactifs. */
+  realized?: readonly WeekMiniRealized[];
   inPeriod: boolean;
+}
+
+/** Activité réalisée affichée dans une case : libellé « discipline, durée », heure de début et pictogramme. */
+export interface WeekMiniRealized {
+  id: string;
+  label: string;
+  startTime: string;
+  discipline: DisciplineStyle;
 }
 
 /**
@@ -71,6 +85,11 @@ export class WeekMiniCalendarState {
     for (const session of this.sessionsValue()) {
       byDate.set(session.date, [...(byDate.get(session.date) ?? []), session]);
     }
+    const byActivity = new Map<string, WeekMiniRealized[]>();
+    for (const item of this.activitiesValue()) {
+      const date = localIsoDate(new Date(item.startedAt));
+      byActivity.set(date, [...(byActivity.get(date) ?? []), this.realizedOf(item)]);
+    }
     return datesBetween(from, to).map((date) => ({
       date,
       inPeriod: date >= start && date <= end,
@@ -80,11 +99,14 @@ export class WeekMiniCalendarState {
           ...session,
           disciplineLabel: this.disciplineLabelOf(session.disciplineTypeKey),
         })),
+      realized: [...(byActivity.get(date) ?? [])].sort((a, b) =>
+        a.startTime.localeCompare(b.startTime),
+      ),
     }));
   });
 
   /**
-   * Légende : une entrée par famille de sport des séances de la période (vélo pour indoor cycling et vélo virtuel).
+   * Légende : une entrée par famille de sport des séances et des activités réalisées de la période (vélo pour indoor cycling et vélo virtuel).
    * Un type absent du référentiel garde sa propre entrée.
    */
   readonly legend = computed<WeekMiniLegendEntry[]>(() => {
@@ -100,12 +122,32 @@ export class WeekMiniCalendarState {
         entries.set(family, { typeKey: family, label: FAMILY_LABELS[family] ?? discipline.label });
       }
     }
+    for (const item of this.activitiesValue()) {
+      // La famille vient du référentiel pour le type de l'activité ; à défaut, celle que fournit l'API.
+      const discipline = labels.get(item.type);
+      const family = discipline?.family ?? item.family;
+      entries.set(family, {
+        typeKey: family,
+        label: FAMILY_LABELS[family] ?? discipline?.label ?? family,
+      });
+    }
     return [...entries.values()];
   });
 
   /** Libellé du référentiel pour un type, ou le type brut s'il est inconnu. */
   private disciplineLabelOf(typeKey: string): string {
     return this.labelsValue().get(typeKey)?.label ?? typeKey;
+  }
+
+  private realizedOf(item: ActivitySummaryApi): WeekMiniRealized {
+    const started = new Date(item.startedAt);
+    const minutes = Math.round(item.durationSeconds / 60);
+    return {
+      id: item.id,
+      label: `${this.disciplineLabelOf(item.type)}, ${minutes} min`,
+      startTime: `${String(started.getHours()).padStart(2, '0')}:${String(started.getMinutes()).padStart(2, '0')}`,
+      discipline: disciplineStyleOf(item.type),
+    };
   }
 
   /** Séances planifiées et activités réalisées d'un jour, pour la modale du jour. */

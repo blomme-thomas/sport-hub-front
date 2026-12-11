@@ -254,3 +254,15 @@
 .week-mini__grid--month .week-mini__session {
   pointer-events: auto;
 }
+
+/* Activité réalisée : repère non interactif, sans bouton. */
+.week-mini__realized {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.125rem;
+  border-radius: 50%;
+  background: var(--sh-surface-raised);
+}

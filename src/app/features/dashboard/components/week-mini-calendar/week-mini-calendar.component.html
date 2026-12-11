@@ -99,6 +99,15 @@
             [ngTemplateOutlet]="slotItems"
             [ngTemplateOutletContext]="{ sessions: day.sessions }"
           />
+          @for (item of day.realized ?? []; track item.id) {
+            <span
+              class="week-mini__realized"
+              role="img"
+              [attr.aria-label]="fill(t.dashboard.miniCalendar.realized, { label: item.label })"
+            >
+              <sh-icon [name]="item.discipline.icon" [color]="item.discipline.color" />
+            </span>
+          }
         </li>
       }
     </ol>
