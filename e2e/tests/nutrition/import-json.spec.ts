@@ -116,7 +116,7 @@ test.describe('Import JSON de la base alimentaire', () => {
     await dropFile(dialog, FOODS_FILE);
     await dialog.getByRole('button', { name: 'Importer', exact: true }).click();
 
-    await expect(dialog.getByRole('alert')).toContainText('aliments[0].name');
+    await expect(dialog.getByRole('alert')).toContainText('un aliment porte déjà ce nom');
     await expect(dialog).toBeVisible();
   });
 

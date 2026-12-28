@@ -69,7 +69,9 @@ test.describe('Tableau de bord : mini-calendrier de la semaine', () => {
       .or(page.locator('sh-week-mini-calendar'));
     await expect(miniCalendar.getByRole('heading', { name: 'Calendrier' })).toBeVisible();
     // La séance réalisée n'apparaît pas : une seule icône dans le bloc.
-    const icons = miniCalendar.getByRole('button', { name: /^Séance Course à pied/ });
+    const icons = miniCalendar.getByRole('button', {
+      name: /^Séance Course à pied, 18:00\. Ouvrir la séance$/,
+    });
     await expect(icons).toHaveCount(1);
     await expect(icons).toHaveAttribute(
       'aria-label',
