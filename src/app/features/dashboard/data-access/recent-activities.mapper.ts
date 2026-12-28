@@ -21,6 +21,7 @@ const FAMILY_LABELS: Partial<Record<string, string>> = {
   running: TEXTS.dashboard.families.running,
   cycling: TEXTS.dashboard.families.cycling,
   swimming: TEXTS.dashboard.families.swimming,
+  strength: TEXTS.dashboard.families.strength,
 };
 
 const TYPE_ICONS: Record<string, string> = {

@@ -53,6 +53,13 @@
   font-size: 0.875rem;
 }
 
+/* Consigne en zone de texte : le texte long passe à la ligne et reste entièrement visible. */
+.modules-editor__instruction {
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+
 .modules-editor__sr {
   position: absolute;
   width: 1px;

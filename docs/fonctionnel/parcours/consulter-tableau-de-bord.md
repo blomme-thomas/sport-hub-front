@@ -1,10 +1,10 @@
 # Consulter le tableau de bord
 
-> Statut : implémenté (issues #7 et #13). Tests unitaires livrés (mapper, états, composants, page) pour le volume d'entraînement et pour le bloc « Prochain événement ». Le test e2e du parcours n'est pas encore écrit.
+> Statut : implémenté (issues #7 et #13) pour le volume d'entraînement. Le bloc « Prochain événement » a été retiré de la page. Tests unitaires livrés (mapper, états, composants, page). Le test e2e du parcours n'est pas encore écrit.
 
 ## But
 
-Voir d'un coup d'œil, sur la page d'accueil, le prochain événement à venir et le temps qui reste avant lui, puis le volume d'entraînement (nombre de séances et durée) de la période en cours, sa variation par rapport à la période précédente, et son évolution sur la plage affichée.
+Voir d'un coup d'œil, sur la page d'accueil, le volume d'entraînement (nombre de séances et durée) de la période en cours, sa variation par rapport à la période précédente, et son évolution sur la plage affichée.
 
 ## Point d'entrée
 
@@ -13,34 +13,12 @@ Voir d'un coup d'œil, sur la page d'accueil, le prochain événement à venir e
 
 ## Étapes
 
-1. Ouvrir `/`. La page affiche le titre, la bascule Semaine / Mois (Semaine par défaut), puis le bloc « Prochain événement », et le chargement des statistiques.
-2. Lire le bloc « Prochain événement », en tête de page : nombre de jours restants jusqu'au prochain événement à venir, titre, format et temps cible. Sans événement à venir, le bloc invite à en créer un (voir « Prochain événement » ci-dessous).
-3. Lire les chiffres clés de la période en cours : nombre de séances et durée (en heures), chacun avec sa variation.
-4. Lire la note sur la comparaison, puis les trois cartes : séances par période, durée par période, répartition par type (dernière période).
-5. Choisir la période dans le sélecteur (7 jours, 30 jours, 3 mois) : les indicateurs et les cartes sont mis à jour, et une annonce `aria-live` indique la période affichée. Le bouton calendrier à droite est présent mais désactivé (sélection de dates hors périmètre). Le bloc « Prochain événement » n'est pas rechargé.
-6. Agrandir une carte avec son bouton « Agrandir » : une modale affiche le graphique en grand, avec son titre, la bascule de granularité et le tableau des valeurs.
-7. Fermer la modale avec le bouton « Fermer » ou la touche Échap.
-
-## Prochain événement
-
-Bloc en tête de page, sous le titre et la bascule, avant les chiffres clés. Il est indépendant du volume d'entraînement : une erreur sur l'un n'empêche pas l'affichage de l'autre.
-
-- **Événement retenu** : parmi les objectifs de type « Événement » dont la date est aujourd'hui ou plus tard (jour UTC), le plus proche. Les objectifs « Volume » ou « Régularité », et ceux sans date, sont ignorés. À date égale, l'ordre renvoyé par l'API est conservé. Voir `docs/technique/integration-api.md`.
-- **Compte à rebours** : le nombre de jours entiers entre aujourd'hui et la date de l'événement. Libellés : « Aujourd'hui » (0), « 1 jour restant » (1), « n jours restants » (n).
-- **Titre, format, temps cible** : le titre de l'objectif, puis le format (« Sprint », « Olympique », « Half (semi-distance) », « Full (distance complète) », « Autre ») et le temps cible au format « H h M min S s ». Si le format ou le temps cible n'est pas renseigné, le bloc affiche « Format non défini » ou « Temps cible non défini ».
-- **Jour de référence** : le jour UTC, figé à l'ouverture de la page. Une page laissée ouverte au-delà de minuit ne recalcule pas le compte à rebours tant qu'elle n'est pas rechargée.
-- **Décalage horaire** : le jour est lu en UTC, comme le reste du tableau de bord. À Paris, entre minuit et 1 h (heure d'hiver) ou entre minuit et 2 h (heure d'été), le jour UTC est encore la veille. Pendant ces heures, le compte à rebours affiche donc un jour de plus que le calendrier local, et un événement de la veille locale peut afficher « Aujourd'hui ». Le formulaire d'objectifs enregistre la date en calendrier local (voir `docs/fonctionnel/parcours/gerer-objectifs-et-evenements.md`, « Limites connues »).
-
-### États du bloc
-
-| État            | Déclencheur                                   | Affichage                                                                                                                                                                      |
-| --------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Chargement      | Premier chargement de `GET /api/goals`        | Texte « Chargement… » dans une zone `aria-busy="true"`.                                                                                                                        |
-| Événement       | Au moins un événement à venir                 | Grand chiffre « N jours restants » (ou « Aujourd'hui »), titre en titre de niveau 3, puis format et temps cible.                                                               |
-| Aucun événement | Aucun événement à venir (liste vide comprise) | Texte « Aucun événement à venir. » suivi d'un lien « Créer un événement » vers `/goals`. Pas d'erreur, pas de `role="alert"`.                                                  |
-| Erreur          | Échec de `GET /api/goals`                     | Bloc `role="alert"` affichant le message utilisateur de l'API, et un bouton « Réessayer » qui relance uniquement le chargement de ce bloc. Les statistiques restent affichées. |
-
-Le bloc n'est pas relancé par la bascule Semaine / Mois. La section porte le titre « Prochain événement » (`h2`), relié à la section par `aria-labelledby`.
+1. Ouvrir `/`. La page affiche le titre, la bascule Semaine / Mois (Semaine par défaut), puis le chargement des statistiques.
+2. Lire les chiffres clés de la période en cours : nombre de séances et durée (en heures), chacun avec sa variation.
+3. Lire la note sur la comparaison, puis les trois cartes : séances par période, durée par période, répartition par type (dernière période).
+4. Choisir la période dans le sélecteur (7 jours, 30 jours, 3 mois) : les indicateurs et les cartes sont mis à jour, et une annonce `aria-live` indique la période affichée. Le bouton calendrier à droite est présent mais désactivé (sélection de dates hors périmètre).
+5. Agrandir une carte avec son bouton « Agrandir » : une modale affiche le graphique en grand, avec son titre, la bascule de granularité et le tableau des valeurs.
+6. Fermer la modale avec le bouton « Fermer » ou la touche Échap.
 
 ## Plage de dates et requête
 
@@ -98,8 +76,9 @@ En bas du tableau de bord, le bloc « Calendrier » affiche le mois civil : une 
 - **Clic sur une icône** : ouvre la fiche de la séance, en modale.
 - **Lecture seule** : rien ne se modifie depuis ce bloc. Les séances réalisées, manquées ou annulées ne sont pas affichées comme séances ; les activités réalisées sont des repères non interactifs.
 - **Indépendant du sélecteur** : la période « Semaine / Mois » du tableau de bord ne change pas ce bloc.
-- **Taille commune** : sur ordinateur, « Détails par activités » et le calendrier ont la même hauteur fixe ; les six semaines y tiennent.
+- **Taille commune** : sur ordinateur, « Détails par activités », « Séances programmées » et le calendrier ont la même hauteur fixe ; les six semaines y tiennent. Sur la rangée, « Détails par activités » et « Séances programmées » occupent chacune un quart de la largeur, le mini-calendrier la moitié.
 - **Détails par activités** : la liste affiche quatre lignes et défile au-delà ; la barre de défilement est masquée, le défilement reste possible à la molette, au tactile et au clavier.
+- **Séances programmées** : les 20 prochaines séances planifiées, à partir d'aujourd'hui, triées par date puis heure (fenêtre de 366 jours). Chaque ligne affiche la date, l'heure, le type, le titre et la durée ; un clic ouvre la fiche de la séance. Même principe de défilement que « Détails par activités ».
 - **États** : chargement et erreur avec « Réessayer ». Sans séance sur le mois, le calendrier reste affiché, vide, sans message.
 
 Hors scope de ce bloc : détail de la séance (fiche #10), création ou déplacement (calendrier, #46), regroupement des disciplines en familles.
@@ -115,7 +94,7 @@ Le sélecteur de période en haut à droite pilote les métriques du tableau de 
 - **Semaine** : bandeau d’indicateurs, « Vos performances » et répartition par sport sur 7 jours (`period=7d`) ; graphiques sur les 8 dernières semaines ISO.
 - **Mois** : bandeau d’indicateurs, « Vos performances » et répartition par sport sur 30 jours (`period=30d`) ; graphiques sur les 6 derniers mois.
 - **« Vos performances »** : en vue semaine, une courbe par jour. En vue mois, un point par semaine ISO (libellés « S45 », etc.), pour éviter une trentaine de libellés de jours redondants. Le graphique reste une courbe dans les deux vues : seules les données changent, animées, sans recréer le graphique. La grille est horizontale, fine et pointillée.
-- **Hors sélecteur** : « Détails par activités », le mini-calendrier (qui a son propre sélecteur de semaine ou de mois) et la zone de FC, qui ne dépendent pas de cette période.
+- **Hors sélecteur** : « Détails par activités », « Séances programmées », le mini-calendrier (qui a son propre sélecteur de semaine ou de mois) et la zone de FC, qui ne dépendent pas de cette période.
 
 ## Vues détaillées des cartes (story #91)
 

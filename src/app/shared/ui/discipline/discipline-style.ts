@@ -36,6 +36,7 @@ const STYLES: Readonly<Record<string, DisciplineStyle>> = {
   lap_swimming: SWIM,
   open_water_swimming: SWIM,
   strength_training: { icon: 'strength', color: 'var(--sh-violet)' },
+  strength: { icon: 'strength', color: 'var(--sh-violet)' },
 };
 
 export function disciplineStyleOf(typeKey: string): DisciplineStyle {

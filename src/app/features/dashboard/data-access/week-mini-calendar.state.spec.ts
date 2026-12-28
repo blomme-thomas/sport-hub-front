@@ -92,3 +92,99 @@ describe('WeekMiniCalendarState — légende', () => {
     ]);
   });
 });
+
+describe('WeekMiniCalendarState — jour', () => {
+  it('libelle une séance planifiée du jour avec le libellé du référentiel, comme les activités', async () => {
+    server.use(
+      http.get('*/api/sessions/disciplines', () =>
+        HttpResponse.json({
+          items: [{ typeKey: 'swimming', label: 'Natation', family: 'swimming' }],
+        }),
+      ),
+      http.get('*/api/sessions', () =>
+        HttpResponse.json({
+          items: [
+            {
+              sessionId: 's1',
+              date: '2026-11-11',
+              startTime: '12:15',
+              disciplineTypeKey: 'swimming',
+              status: 'planifiee',
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/activities', () =>
+        HttpResponse.json({ items: [], page: 1, pageSize: 100, total: 0 }),
+      ),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        ...statsTestProviders(),
+        DashboardState,
+        WeekSessionsApi,
+        RecentActivitiesApi,
+        WeekMiniCalendarState,
+      ],
+    });
+    const state = TestBed.inject(WeekMiniCalendarState);
+
+    await settle(() => expect(state.isLoading()).toBe(false));
+    await settle(() => expect(state.legend().length).toBeGreaterThan(0));
+
+    expect(state.dayOf('2026-11-11').sessions[0]?.disciplineLabel).toBe('Natation');
+  });
+});
+
+describe('WeekMiniCalendarState — séances réalisées', () => {
+  it('garde les séances réalisées du jour, avec leur statut', async () => {
+    server.use(
+      http.get('*/api/sessions/disciplines', () =>
+        HttpResponse.json({
+          items: [{ typeKey: 'swimming', label: 'Natation', family: 'swimming' }],
+        }),
+      ),
+      http.get('*/api/sessions', () =>
+        HttpResponse.json({
+          items: [
+            {
+              sessionId: 's-done',
+              date: '2026-11-11',
+              startTime: '12:15',
+              disciplineTypeKey: 'swimming',
+              status: 'realisee',
+            },
+            {
+              sessionId: 's-manquee',
+              date: '2026-11-11',
+              startTime: '18:00',
+              disciplineTypeKey: 'swimming',
+              status: 'manquee',
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/activities', () =>
+        HttpResponse.json({ items: [], page: 1, pageSize: 100, total: 0 }),
+      ),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        ...statsTestProviders(),
+        DashboardState,
+        WeekSessionsApi,
+        RecentActivitiesApi,
+        WeekMiniCalendarState,
+      ],
+    });
+    const state = TestBed.inject(WeekMiniCalendarState);
+
+    await settle(() => expect(state.isLoading()).toBe(false));
+    await settle(() => expect(state.legend().length).toBeGreaterThan(0));
+
+    const sessions = state.dayOf('2026-11-11').sessions;
+    expect(sessions.map((session) => [session.id, session.status])).toEqual([
+      ['s-done', 'realisee'],
+    ]);
+  });
+});

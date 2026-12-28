@@ -22,6 +22,12 @@ import type {
   PlanSeanceModule,
 } from '../../../../shared/plan-seances/plan-seances.model';
 import { PlanModulesEditorComponent } from '../../../../shared/ui/plan-modules-editor/plan-modules-editor.component';
+import {
+  createSessionNutritionForm,
+  patchSessionNutrition,
+  readSessionNutrition,
+} from '../../../../shared/nutrition/session-nutrition';
+import { SessionNutritionFieldsComponent } from '../../../../shared/ui/session-nutrition-fields/session-nutrition-fields.component';
 import { JsonFileInputComponent } from '../../../../shared/ui/json-file-input/json-file-input.component';
 import {
   MAX_SESSION_DURATION_MINUTES as MAX_DURATION_MINUTES,
@@ -69,6 +75,7 @@ export interface SessionDetailsSave {
     NzButtonComponent,
     JsonFileInputComponent,
     PlanModulesEditorComponent,
+    SessionNutritionFieldsComponent,
   ],
   templateUrl: './session-edit-form.component.html',
   styleUrl: './session-edit-form.component.scss',
@@ -93,7 +100,7 @@ export class SessionEditFormComponent implements OnInit {
 
   protected readonly form = this.fb.group({
     date: this.fb.control('', [Validators.required]),
-    startTime: this.fb.control(''),
+    startTime: this.fb.control('', [Validators.required]),
     durationMinutes: this.fb.control(MIN_DURATION_MINUTES, [
       Validators.required,
       Validators.min(MIN_DURATION_MINUTES),
@@ -111,6 +118,9 @@ export class SessionEditFormComponent implements OnInit {
     }),
     description: this.fb.control('', [Validators.maxLength(DESCRIPTION_MAX_LENGTH)]),
   });
+
+  /** Glucides et hydratation : groupe à part, relu à l'ouverture et à l'envoi. */
+  protected readonly nutritionForm = createSessionNutritionForm(inject(FormBuilder));
 
   protected readonly zoneFields = [
     { key: 'z1', label: TEXTS.seances.edit.zones.z1 },
@@ -165,9 +175,10 @@ export class SessionEditFormComponent implements OnInit {
 
   ngOnInit(): void {
     const session = this.session();
+    patchSessionNutrition(this.nutritionForm, session.nutrition);
     this.form.setValue({
       date: session.date,
-      startTime: session.startTime ?? '',
+      startTime: session.startTime,
       durationMinutes: session.durationMinutes,
       disciplineTypeKey: session.disciplineTypeKey,
       description: session.description ?? '',
@@ -212,11 +223,22 @@ export class SessionEditFormComponent implements OnInit {
         zones: zonesControls(prefill.targetHrZonePercentages),
       }),
     });
+    if (prefill.carbsGrams !== undefined || prefill.hydrationMilliliters !== undefined) {
+      patchSessionNutrition(this.nutritionForm, {
+        carbsGrams: prefill.carbsGrams ?? null,
+        carbsUnit: prefill.carbsUnit ?? null,
+        hydrationMilliliters: prefill.hydrationMilliliters ?? null,
+      });
+    }
     this.importedModules.set(prefill.modules);
     this.importSummary.set(fill(TEXTS.seances.edit.prefilled, { count: prefill.modules.length }));
   }
 
   protected submit(): void {
+    if (this.nutritionForm.invalid) {
+      this.nutritionForm.markAllAsTouched();
+      return;
+    }
     if (this.form.invalid || this.modulesInvalid() || this.zonesInvalid()) {
       this.form.markAllAsTouched();
       return;
@@ -230,7 +252,7 @@ export class SessionEditFormComponent implements OnInit {
     this.saved.emit({
       details: {
         date: value.date,
-        startTime: startTime === '' ? null : startTime,
+        startTime,
         durationMinutes: Number(value.durationMinutes),
         disciplineTypeKey: value.disciplineTypeKey,
         title: title === '' ? null : title,
@@ -239,6 +261,8 @@ export class SessionEditFormComponent implements OnInit {
           value.distanceKm === null ? null : Math.round(value.distanceKm * 1000),
         // Zones à 0 partout : répartition inchangée (le back n'accepte pas de la vider).
         ...(this.zoneTotal() === 100 && { targetHrZonePercentages: zones }),
+        // Champs vides : envoyés à null, ce qui efface la valeur enregistrée.
+        ...readSessionNutrition(this.nutritionForm),
       },
       modules: modules === null ? null : [...modules],
     });

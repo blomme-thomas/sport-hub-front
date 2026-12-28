@@ -6,6 +6,8 @@ export const DEFAULT_ERROR_MESSAGE = TEXTS.errors.default;
 /** Message utilisateur par code (contrat API puis codes internes). Ajout : voir `docs/technique/integration-api.md`. */
 export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ...TEXTS.errors.messages,
+  FOOD_IMPORT_DUPLICATE:
+    'Le fichier n’a pas été importé : certains aliments existent déjà dans la base. Aucun aliment n’a été créé.',
   UNKNOWN: DEFAULT_ERROR_MESSAGE,
 };
 

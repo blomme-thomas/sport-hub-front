@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+.meal-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.meal-detail__when {
+  margin: 0;
+  color: var(--sh-text-muted);
+}

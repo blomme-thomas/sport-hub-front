@@ -4,11 +4,14 @@ import {
   TemplateRef,
   ViewContainerRef,
   computed,
+  effect,
   inject,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { IconComponent } from '@shared/ui/icon/icon.component';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import {
   CardDetailModalComponent,
@@ -23,10 +26,10 @@ import {
   type ActivityDetailModalData,
 } from '../components/activity-detail-modal/activity-detail-modal.component';
 import { PeriodSelectorComponent } from '../components/period-selector/period-selector.component';
-import { NextEventCardComponent } from '../components/next-event-card/next-event-card.component';
 import { KpiCardComponent } from '../components/kpi-card/kpi-card.component';
 import { PerformanceCardComponent } from '../components/performance-card/performance-card.component';
 import { RecentActivitiesCardComponent } from '../components/recent-activities-card/recent-activities-card.component';
+import { UpcomingSessionsCardComponent } from '../components/upcoming-sessions-card/upcoming-sessions-card.component';
 import { SportSplitCardComponent } from '../components/sport-split-card/sport-split-card.component';
 import { ZonesCardComponent } from '../components/zones-card/zones-card.component';
 import {
@@ -42,12 +45,14 @@ import { WeeklyGoalState } from '../data-access/weekly-goal.state';
 import { WeekMiniCalendarComponent } from '../components/week-mini-calendar/week-mini-calendar.component';
 import { DashboardKpisState } from '../data-access/dashboard-kpis.state';
 import { DashboardState } from '../data-access/dashboard.state';
-import { NextEventState } from '../data-access/next-event.state';
 import { HeartRateZonesState } from '../data-access/heart-rate-zones.state';
 import { PerformanceState } from '../data-access/performance.state';
 import { WeeklyReviewState } from '../data-access/weekly-review.state';
 import { RecentActivitiesState } from '../data-access/recent-activities.state';
+import { UpcomingSessionsState } from '../data-access/upcoming-sessions.state';
 import { WeekMiniCalendarState } from '../data-access/week-mini-calendar.state';
+import { GarminSyncState } from '../data-access/garmin-sync.state';
+import { WeekExportState } from '../data-access/week-export.state';
 import type { DashboardPeriod } from '../models/training-stats.model';
 import { SessionModalService } from '@core/layout/session-modal.service';
 import { fill, TEXTS } from '@shared/texts/texts';
@@ -71,9 +76,9 @@ const AXIS_UNITS: Partial<Record<DashboardKpi['id'], string>> = {
     IconComponent,
     PeriodSelectorComponent,
     KpiCardComponent,
-    NextEventCardComponent,
     PerformanceCardComponent,
     RecentActivitiesCardComponent,
+    UpcomingSessionsCardComponent,
     SportSplitCardComponent,
     ZonesCardComponent,
     WeekMiniCalendarComponent,
@@ -86,14 +91,16 @@ const AXIS_UNITS: Partial<Record<DashboardKpi['id'], string>> = {
   providers: [
     DashboardState,
     DashboardKpisState,
-    NextEventState,
     RecentActivitiesState,
+    UpcomingSessionsState,
     PerformanceState,
     WeeklyReviewState,
     HeartRateZonesState,
     WeekMiniCalendarState,
     DashboardAdviceState,
     WeeklyGoalState,
+    GarminSyncState,
+    WeekExportState,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -109,8 +116,8 @@ export class DashboardPage {
     viewChild.required<TemplateRef<object>>('activityDetailTitle');
   protected readonly state = inject(DashboardState);
   protected readonly kpis = inject(DashboardKpisState);
-  protected readonly nextEvent = inject(NextEventState);
   protected readonly recent = inject(RecentActivitiesState);
+  protected readonly upcoming = inject(UpcomingSessionsState);
   protected readonly advice = inject(DashboardAdviceState);
   protected readonly weeklyGoal = inject(WeeklyGoalState);
   protected readonly heartZones = inject(HeartRateZonesState);
@@ -119,10 +126,36 @@ export class DashboardPage {
 
   private readonly sessionModal = inject(SessionModalService);
 
+  protected readonly garminSync = inject(GarminSyncState);
+
+  protected readonly weekExport = inject(WeekExportState);
+
   private readonly modal = inject(NzModalService);
+  private readonly messages = inject(NzMessageService);
   private readonly viewContainer = inject(ViewContainerRef);
 
+  constructor() {
+    // Une séance supprimée depuis sa fiche disparaît des séances à venir et du mini-calendrier.
+    effect(() => {
+      if (this.sessionModal.deletions() > 0) {
+        untracked(() => {
+          this.miniCalendar.reload();
+          this.upcoming.reload();
+        });
+      }
+    });
+    // Une activité associée ou dissociée depuis une fiche change le statut « réalisée » du mini-calendrier.
+    effect(() => {
+      if (this.sessionModal.activityLinks() > 0) {
+        untracked(() => this.miniCalendar.reload());
+      }
+    });
+  }
+
   protected readonly statusMessage = computed(() => {
+    if (this.garminSync.isSyncing()) {
+      return TEXTS.dashboard.sync.syncing;
+    }
     if (this.state.isLoading()) {
       return TEXTS.dashboard.status.loading;
     }
@@ -130,6 +163,24 @@ export class DashboardPage {
       ? fill(TEXTS.dashboard.status.period, { period: PERIOD_WORDS[this.state.period()] })
       : '';
   });
+
+  /** Synchronise Garmin à la demande, puis recharge les blocs qui dépendent des activités. Un échec est déjà notifié par l'intercepteur. */
+  protected async syncGarmin(): Promise<void> {
+    const result = await this.garminSync.sync();
+    if (result === null) {
+      return;
+    }
+    this.messages.success(
+      result.created + result.updated === 0
+        ? TEXTS.dashboard.sync.upToDate
+        : fill(TEXTS.dashboard.sync.done, { created: result.created, updated: result.updated }),
+    );
+    this.state.reload();
+    this.kpis.reload();
+    this.recent.reload();
+    this.weeklyGoal.reload();
+    this.miniCalendar.reload();
+  }
 
   /** Vue détaillée d'un indicateur (story #91). */
   protected openKpi(kpi: DashboardKpi): void {

@@ -17,6 +17,7 @@ import {
 import { server } from '../../../../mocks/server';
 import { AppError } from '../../../core/http/app-error';
 import { ERROR_MESSAGES } from '../../../core/http/error-messages';
+import { SessionModalService } from '../../../core/layout/session-modal.service';
 import { SessionState } from './session.state';
 
 function setup(): SessionState {
@@ -155,6 +156,9 @@ describe('SessionState', () => {
           index === 0 ? { ...module, durationMinutes: 12 } : module,
         ),
         modifiedManually: true,
+        carbsGrams: null,
+        carbsUnit: null,
+        hydrationMilliliters: null,
       }),
     );
     const [first] = state.draft();
@@ -265,15 +269,52 @@ describe('SessionState.saveDetails', () => {
     const modules = trackModulesReplace();
 
     const saved = await state.saveDetails(
-      { date: '2026-11-20', startTime: null, description: null },
+      { date: '2026-11-20', startTime: '18:00', description: null },
       null,
     );
 
     expect(saved).toBe(true);
-    expect(patches).toEqual([{ date: '2026-11-20', startTime: null, description: null }]);
+    expect(patches).toEqual([{ date: '2026-11-20', startTime: '18:00', description: null }]);
     expect(modules).toEqual([]);
     expect(state.session()?.date).toBe('2026-11-20');
-    expect(state.session()?.startTime).toBeNull();
+    expect(state.session()?.startTime).toBe('18:00');
+  });
+
+  it('supprime la séance et renvoie true', async () => {
+    const state = await loaded();
+    let deletedId: string | null = null;
+    server.use(
+      http.delete(`${SESSIONS_URL}/:id`, ({ params }) => {
+        deletedId = String(params['id']);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    expect(await state.delete()).toBe(true);
+    expect(deletedId).toBe(sessionApi.id);
+    expect(state.saveError()).toBeNull();
+  });
+
+  it('garde la séance et conserve l’erreur quand la suppression échoue', async () => {
+    const state = await loaded();
+    server.use(
+      http.delete(`${SESSIONS_URL}/:id`, () =>
+        HttpResponse.json(
+          {
+            type: 'urn:sport-hub:problem:internal',
+            title: 'Erreur',
+            status: 500,
+            detail: 'Erreur',
+            code: 'INTERNAL',
+          },
+          { status: 500, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+
+    expect(await state.delete()).toBe(false);
+    expect(state.session()?.id).toBe(sessionApi.id);
+    expect(state.saveError()).not.toBeNull();
   });
 
   it('enregistre les champs puis remplace les modules par ceux du fichier', async () => {
@@ -284,6 +325,9 @@ describe('SessionState.saveDetails', () => {
         ...sessionApi,
         durationMinutes: 70,
         modifiedManually: true,
+        carbsGrams: null,
+        carbsUnit: null,
+        hydrationMilliliters: null,
         modules: [],
       }),
     );
@@ -314,5 +358,67 @@ describe('SessionState.saveDetails', () => {
     expect(saved).toBe(false);
     expect(state.saveError()?.userMessage).toBe(ERROR_MESSAGES['SESSION_ALREADY_COMPLETED']);
     expect(state.session()?.durationMinutes).toBe(sessionApi.durationMinutes);
+  });
+});
+
+describe('SessionState — activités associables', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-08T10:00:00Z') });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('propose une activité de natation Garmin (lap_swimming) pour une séance de natation, par famille', async () => {
+    useSession({ ...sessionApi, disciplineTypeKey: 'swimming', linkedActivity: null });
+    server.use(
+      http.get('*/api/activities', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 'pool',
+              type: 'lap_swimming',
+              family: 'swimming',
+              startedAt: '2026-11-12T07:00:00.000Z',
+              durationSeconds: 2700,
+              distanceMeters: 1100,
+              averageHeartRate: 125,
+            },
+            {
+              id: 'run',
+              type: 'running',
+              family: 'running',
+              startedAt: '2026-11-12T18:00:00.000Z',
+              durationSeconds: 1800,
+              distanceMeters: 5000,
+              averageHeartRate: 150,
+            },
+          ],
+          page: 1,
+          pageSize: 100,
+          total: 2,
+        }),
+      ),
+    );
+    const state = setup();
+    await state.load(SESSION_ID);
+
+    await settle(() => expect(state.activityCandidates().map((item) => item.id)).toEqual(['pool']));
+  });
+
+  it('signale aux listes du tableau de bord l’association d’une activité, pour qu’elles affichent la coche sans rechargement', async () => {
+    useSession({ ...sessionApi, linkedActivity: null });
+    server.use(
+      http.put(`${SESSIONS_URL}/:id/activity`, () => HttpResponse.json(completedSessionApi)),
+    );
+    const state = setup();
+    const modal = TestBed.inject(SessionModalService);
+    await state.load(SESSION_ID);
+
+    expect(await state.linkActivity('pool')).toBe(true);
+
+    expect(modal.activityLinks()).toBe(1);
+    expect(state.session()?.status).toBe('realisee');
   });
 });

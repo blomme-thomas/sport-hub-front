@@ -5,11 +5,9 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { IconComponent } from '@shared/ui/icon/icon.component';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
-import { NzInputNumberComponent } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { ModalComponent } from '@shared/ui/modal/modal.component';
@@ -25,7 +23,14 @@ import {
   type SessionDefaults,
 } from '../components/session-form/session-form.component';
 import { SessionImportComponent } from '../components/session-import/session-import.component';
+import { MealGridComponent } from '../components/meal-grid/meal-grid.component';
 import { type GridMove, WeekGridComponent } from '../components/week-grid/week-grid.component';
+import {
+  CALENDAR_MODES,
+  readStoredCalendarMode,
+  storeCalendarMode,
+  type CalendarMode,
+} from '../models/calendar-mode';
 import { PausesState } from '../data-access/pauses.state';
 import { PlanningApi, type EventGoal } from '../data-access/planning.api';
 import { SessionsWriteApi, type CreateSessionRequestApi } from '../data-access/sessions-write.api';
@@ -35,14 +40,28 @@ import type { Pause, PauseInput } from '../models/pause.model';
 import type { SlotDefaults } from '../models/slot.model';
 import { SessionModalService } from '@core/layout/session-modal.service';
 import { fill, TEXTS } from '@shared/texts/texts';
+import { isoWeekOf } from '@shared/utils/iso-week';
+import { MealDetailComponent } from '../components/meal-detail/meal-detail.component';
+import {
+  formatLongDay,
+  ShoppingListComponent,
+} from '../components/shopping-list/shopping-list.component';
+import { ShoppingListState } from '../data-access/shopping-list.state';
+import type { DateRange } from '../models/shopping-list.model';
+import { RecipeLibraryComponent } from '../components/recipe-library/recipe-library.component';
+import { MealPlanState } from '../data-access/meal-plan.state';
+import { RecipeLibraryState } from '../data-access/recipe-library.state';
+import type { PlacementRequest } from '../components/meal-grid/meal-grid.component';
+import type { PlannedMeal } from '../models/planned-meal.model';
+import type { LibraryRecipe, MealRecipeDetail } from '../models/library-recipe.model';
+import { RecipeSummaryComponent } from '../components/recipe-summary/recipe-summary.component';
+
+/** Au-dessous de ce seuil (même point de rupture que la navigation), le placement des recettes est désactivé. */
+const MOBILE_QUERY = '(max-width: 768px)';
 
 const DEFAULT_START = '09:00';
 const DEFAULT_END = '10:00';
 const WEEK_LAST_OFFSET_DAYS = 6;
-/** Bornes de la durée proposée à la modification rapide, en minutes (le back accepte 1 à 1440). */
-const QUICK_DURATION_MIN = 1;
-const QUICK_DURATION_MAX = 1440;
-const QUICK_DURATION_STEP = 5;
 
 /**
  * Calendrier de la semaine : séances créées à la main. Un clic ou une sélection sur
@@ -52,20 +71,22 @@ const QUICK_DURATION_STEP = 5;
 @Component({
   selector: 'sh-creneaux-page',
   imports: [
-    FormsModule,
-    IconComponent,
     NzButtonComponent,
-    NzInputNumberComponent,
     ModalComponent,
     PauseBannersComponent,
     PauseFormComponent,
     SessionFormComponent,
     SessionImportComponent,
+    MealDetailComponent,
+    MealGridComponent,
+    RecipeLibraryComponent,
+    RecipeSummaryComponent,
+    ShoppingListComponent,
     WeekGridComponent,
   ],
   templateUrl: './creneaux.page.html',
   styleUrl: './creneaux.page.scss',
-  providers: [SlotsState, PausesState],
+  providers: [SlotsState, PausesState, MealPlanState, RecipeLibraryState, ShoppingListState],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreneauxPage {
@@ -80,6 +101,176 @@ export class CreneauxPage {
       const from = this.state.weekStart();
       void this.pausesState.load(from, addIsoDays(from, WEEK_LAST_OFFSET_DAYS));
     });
+    // Mode alimentation : les repas planifiés suivent la semaine affichée (ISO, lundi à dimanche).
+    effect(() => {
+      if (this.mode() !== 'alimentation') {
+        return;
+      }
+      const week = isoWeekOf(this.state.weekStart());
+      untracked(() => {
+        this.periodSelection.set(null);
+        void this.mealPlan.load(week);
+      });
+    });
+    effect(() => {
+      if (this.mode() === 'alimentation') {
+        untracked(() => this.library.reload());
+      }
+    });
+    // Une séance supprimée depuis sa fiche disparaît de la semaine affichée ; une activité associée ou dissociée
+    // change son statut « réalisée ».
+    effect(() => {
+      if (this.sessionModal.deletions() > 0 || this.sessionModal.activityLinks() > 0) {
+        untracked(() => this.state.reload());
+      }
+    });
+  }
+
+  /** Mode du calendrier : séances ou alimentation. Même URL ; le choix est mémorisé pour la session. */
+  protected readonly mode = signal<CalendarMode>(readStoredCalendarMode());
+  protected readonly modes = CALENDAR_MODES;
+  protected readonly weekDates = computed(() => this.state.days().map((day) => day.date));
+
+  /** Repas planifiés et bibliothèque du mode alimentation. */
+  protected readonly mealPlan = inject(MealPlanState);
+  protected readonly library = inject(RecipeLibraryState);
+  protected readonly recipeNames = computed(
+    () => new Map(this.library.recipes().map((recipe) => [recipe.id, recipe.name])),
+  );
+  /** Placement par glisser-déposer : sur ordinateur seulement. */
+  protected readonly canDrop = signal(
+    typeof window.matchMedia === 'function' && !window.matchMedia(MOBILE_QUERY).matches,
+  );
+  /** Repas dont la fiche est ouverte, `null` quand elle est fermée. */
+  protected readonly selectedMeal = signal<PlannedMeal | null>(null);
+  /** Totaux et composition de la recette de la fiche : `undefined` pendant le chargement, `null` si indisponibles. */
+  protected readonly selectedDetail = signal<MealRecipeDetail | null | undefined>(undefined);
+  /** Recette de la bibliothèque dont la fiche est ouverte, `null` quand elle est fermée, et sa synthèse. */
+  protected readonly libraryRecipe = signal<LibraryRecipe | null>(null);
+  protected readonly libraryDetail = signal<MealRecipeDetail | null | undefined>(undefined);
+  /** Recette en cours de glissement depuis la bibliothèque, `null` hors glissement. */
+  protected readonly draggedRecipe = signal<LibraryRecipe | null>(null);
+  /** Liste de courses : période choisie sur la grille, et liste générée pour la modale. */
+  protected readonly shopping = inject(ShoppingListState);
+  protected readonly periodSelection = signal<DateRange | null>(null);
+  protected readonly shoppingOpen = signal(false);
+  protected readonly formatLongDay = formatLongDay;
+
+  protected setMode(mode: CalendarMode): void {
+    this.mode.set(mode);
+    storeCalendarMode(mode);
+  }
+
+  protected onRangeSelected(range: DateRange): void {
+    this.periodSelection.set(range);
+  }
+
+  protected clearSelection(): void {
+    this.periodSelection.set(null);
+    this.shopping.clear();
+  }
+
+  /** Calcule la liste de courses de la période choisie, dans une modale. */
+  protected openShopping(): void {
+    const range = this.periodSelection();
+    if (range === null) {
+      return;
+    }
+    this.shoppingOpen.set(true);
+    void this.shopping.generate(range);
+  }
+
+  protected closeShopping(): void {
+    this.shoppingOpen.set(false);
+    this.shopping.clear();
+  }
+
+  /** Place la liste en texte brut dans le presse-papiers. */
+  protected async copyShopping(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.messages.success(this.t.creneaux.shopping.copied);
+    } catch {
+      this.messages.error(this.t.creneaux.shopping.copyFailed);
+    }
+  }
+
+  protected nameOf(recipeId: string): string {
+    return this.recipeNames().get(recipeId) ?? this.t.creneaux.placed.unknownRecipe;
+  }
+
+  /** Recette déposée dans une case : enregistrée, puis confirmée. Une erreur est notifiée par l'intercepteur. */
+  protected async onPlaced(request: PlacementRequest): Promise<void> {
+    const recipe = this.library.recipes().find((item) => item.id === request.recipeId);
+    if (recipe !== undefined && !recipe.mealTags.includes(request.mealTag)) {
+      this.messages.warning(this.t.creneaux.placed.notForMeal);
+      return;
+    }
+    try {
+      await this.mealPlan.place(request.recipeId, request.date, request.mealTag);
+    } catch {
+      return;
+    }
+  }
+
+  protected openMeal(meal: PlannedMeal): void {
+    this.selectedMeal.set(meal);
+    this.selectedDetail.set(undefined);
+    // Une réponse arrivée après la fermeture (ou l'ouverture d'une autre fiche) est ignorée.
+    const stillOpen = (): boolean => this.selectedMeal()?.id === meal.id;
+    void this.library.detailOf(meal.recipeId).then(
+      (detail) => {
+        if (stillOpen()) {
+          this.selectedDetail.set(detail);
+        }
+      },
+      () => {
+        if (stillOpen()) {
+          this.selectedDetail.set(null);
+        }
+      },
+    );
+  }
+
+  protected closeMeal(): void {
+    this.selectedMeal.set(null);
+    this.selectedDetail.set(undefined);
+  }
+
+  /** Ouvre la fiche d'une recette de la bibliothèque : sa synthèse est chargée puis affichée. */
+  protected openLibraryRecipe(recipe: LibraryRecipe): void {
+    this.libraryRecipe.set(recipe);
+    this.libraryDetail.set(undefined);
+    const stillOpen = (): boolean => this.libraryRecipe()?.id === recipe.id;
+    void this.library.detailOf(recipe.id).then(
+      (detail) => {
+        if (stillOpen()) {
+          this.libraryDetail.set(detail);
+        }
+      },
+      () => {
+        if (stillOpen()) {
+          this.libraryDetail.set(null);
+        }
+      },
+    );
+  }
+
+  protected closeLibraryRecipe(): void {
+    this.libraryRecipe.set(null);
+    this.libraryDetail.set(undefined);
+  }
+
+  /** Retire ce seul repas du planning ; les autres placements de la même recette ne bougent pas. */
+  protected async removeFromGrid(meal: PlannedMeal): Promise<void> {
+    try {
+      await this.mealPlan.remove(meal.id);
+    } catch {
+      return;
+    }
+    if (this.selectedMeal()?.id === meal.id) {
+      this.closeMeal();
+    }
   }
 
   /** Pause en cours de création (`pauseDraft`) ou de modification (`pauseEditing`), `null` quand la modale est fermée. */
@@ -113,13 +304,6 @@ export class CreneauxPage {
   protected readonly sessionSaving = signal(false);
   /** Déplacement d'une séance hebdomadaire en attente : cette occurrence seulement, ou toute la série. */
   protected readonly pendingMove = signal<(GridMove & { kind: 'session' }) | null>(null);
-  /** Séance dont la durée est modifiée depuis sa vignette, `null` quand la modale est fermée. */
-  protected readonly durationTarget = signal<SessionOccurrence | null>(null);
-  /** Durée saisie dans la modale de modification rapide, en minutes. */
-  protected readonly durationValue = signal(0);
-  protected readonly durationStep = QUICK_DURATION_STEP;
-  protected readonly durationMin = QUICK_DURATION_MIN;
-  protected readonly durationMax = QUICK_DURATION_MAX;
   protected readonly disciplines = computed(() =>
     [...this.state.labels()].map(([typeKey, label]) => ({ typeKey, label })),
   );
@@ -213,7 +397,7 @@ export class CreneauxPage {
         firstValueFrom(
           this.sessionsWrite.move(move.session.id, { date: move.date, startTime: move.startTime }),
         ),
-      TEXTS.creneaux.session.moved,
+      null,
     );
   }
 
@@ -232,7 +416,7 @@ export class CreneauxPage {
             startTime: move.startTime,
           }),
         ),
-      TEXTS.creneaux.session.movedOccurrence,
+      null,
     );
   }
 
@@ -341,11 +525,6 @@ export class CreneauxPage {
     }
   }
 
-  /** Libellé du référentiel pour une clé de discipline, ou la clé brute si le référentiel ne la connaît pas. */
-  protected disciplineLabel(typeKey: string): string {
-    return this.state.labels().get(typeKey) ?? typeKey;
-  }
-
   /** Demande confirmation avant de supprimer une pause. Les séances existantes sont conservées. */
   protected confirmDeletePause(pause: Pause): void {
     this.modal.confirm({
@@ -439,46 +618,22 @@ export class CreneauxPage {
     }
   }
 
-  /** Ouvre la modale de durée, pré-remplie avec la durée actuelle de la séance. */
-  protected openDuration(session: SessionOccurrence): void {
-    this.durationValue.set(session.durationMinutes);
-    this.durationTarget.set(session);
-  }
-
-  protected closeDuration(): void {
-    this.durationTarget.set(null);
-  }
-
-  /**
-   * Enregistre la nouvelle durée (pour une série, celle de toute la série). En cas d'erreur, l'intercepteur notifie
-   * le message et la semaine est rechargée : la durée d'origine revient à l'écran.
-   */
-  protected async saveDuration(): Promise<void> {
-    const session = this.durationTarget();
-    const minutes = this.durationValue();
-    this.durationTarget.set(null);
-    if (session === null || minutes === session.durationMinutes) {
-      return;
-    }
-    await this.runOccurrenceAction(
-      () => firstValueFrom(this.sessionsWrite.updateDuration(session.id, minutes)),
-      TEXTS.creneaux.duration.saved,
-    );
-  }
-
   /** Un clic sur une séance ouvre sa fiche dans une modale (sortie nommée « modal », affichée par le shell). */
   protected openSession(session: SessionOccurrence): void {
     this.sessionModal.open(session.id);
   }
 
   /** Exécute une action, puis recharge la semaine. L'erreur est notifiée par l'intercepteur. */
+  /** `success` : message affiché après réussite, `null` pour une action sans confirmation (déplacement). */
   private async runOccurrenceAction(
     action: () => Promise<unknown>,
-    success: string,
+    success: string | null,
   ): Promise<void> {
     try {
       await action();
-      this.messages.success(success);
+      if (success !== null) {
+        this.messages.success(success);
+      }
     } catch {
       // Message déjà affiché par l'intercepteur d'erreurs.
     } finally {

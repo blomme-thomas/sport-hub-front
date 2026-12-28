@@ -9,47 +9,36 @@ function setup() {
 }
 
 describe('ShellComponent', () => {
-  it('affiche les liens actifs « Tableau de bord » et « Objectifs »', async () => {
+  it('affiche les liens de la navigation principale', async () => {
     await setup();
 
     expect(screen.getByRole('link', { name: 'Tableau de bord' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Objectifs' })).toHaveAttribute('href', '/goals');
     expect(screen.getByRole('link', { name: 'Calendrier' })).toHaveAttribute('href', '/creneaux');
+    expect(screen.getByRole('link', { name: 'Nutrition' })).toHaveAttribute('href', '/nutrition');
   });
 
-  it('affiche les entrées à venir désactivées, sans lien', async () => {
-    await setup();
-
-    const comingSoon = screen.getByText('Statistiques');
-    expect(comingSoon).toHaveAttribute('aria-disabled', 'true');
-    expect(comingSoon).toHaveAttribute('title', 'Bientôt disponible');
-    expect(screen.queryByRole('link', { name: 'Statistiques' })).not.toBeInTheDocument();
-  });
-
+  // Le bouton est masqué en CSS au-delà de 768px. jsdom applique désormais ces media queries : il
+  // n'a plus de nom accessible, on cible donc l'unique bouton de la page.
   it('ouvre et ferme le menu mobile avec aria-expanded', async () => {
     const user = userEvent.setup();
     await setup();
-    const toggle = screen.getByRole('button', { name: 'Ouvrir le menu' });
+    const toggle = screen.getByRole('button', { hidden: true });
 
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(toggle);
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Fermer le menu' })).toBeInTheDocument();
   });
 
   it('ferme le menu avec la touche Échap', async () => {
     const user = userEvent.setup();
     await setup();
-    await user.click(screen.getByRole('button', { name: 'Ouvrir le menu' }));
-    screen.getByRole('link', { name: 'Objectifs' }).focus();
+    await user.click(screen.getByRole('button', { hidden: true }));
+    screen.getByRole('link', { name: 'Calendrier' }).focus();
 
     await user.keyboard('{Escape}');
 
-    expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
+    expect(screen.getByRole('button', { hidden: true })).toHaveAttribute('aria-expanded', 'false');
   });
 });
