@@ -19,9 +19,10 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-      SSH: ssh -i /home/runner/.ssh/deploy_key -o UserKnownHostsFile=/home/runner/.ssh/known_hosts thomas@${{ vars.DEPLOY_HOST }}
+      SSH: ssh -i /home/runner/.ssh/deploy_key -o UserKnownHostsFile=/home/runner/.ssh/known_hosts -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 thomas@${{ vars.DEPLOY_HOST }}
     steps:
       - name: Récupérer le code du front
         uses: actions/checkout@v4
