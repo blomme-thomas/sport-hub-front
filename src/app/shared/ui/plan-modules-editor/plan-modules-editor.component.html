@@ -35,14 +35,14 @@
         <label class="modules-editor__sr" [for]="'module-instruction-' + $index">
           {{ fill(t.shared.modulesEditor.instruction, { n: $index + 1 }) }}
         </label>
-        <input
+        <textarea
           class="modules-editor__instruction"
           [id]="'module-instruction-' + $index"
-          type="text"
+          rows="2"
           [attr.maxlength]="instructionMax"
           [value]="module.instruction"
           (change)="instructionChanged($index, $any($event.target).value)"
-        />
+        ></textarea>
         <button
           nz-button
           nzDanger

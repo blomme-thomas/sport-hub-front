@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.env
+.env.*
+e2e
+docs
+instructions
+.ship
+.claude
+*.png
+*.stackdump

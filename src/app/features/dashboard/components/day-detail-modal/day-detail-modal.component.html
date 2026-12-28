@@ -37,9 +37,15 @@
                   [color]="styleOf(session.disciplineTypeKey).color"
                 />
                 <span class="day__row-main">
-                  <strong>{{ labelOf(session.disciplineTypeKey) }}</strong>
+                  <strong>{{ session.disciplineLabel ?? session.disciplineTypeKey }}</strong>
                   <span class="day__muted">{{ timeOf(session) }}</span>
                 </span>
+                @if (session.status === 'realisee') {
+                  <span class="day__hr">
+                    <sh-icon name="check" color="var(--sh-success)" />
+                    {{ t.dashboard.miniCalendar.done }}
+                  </span>
+                }
               </button>
             </li>
           }

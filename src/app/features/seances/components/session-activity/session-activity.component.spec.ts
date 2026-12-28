@@ -8,6 +8,7 @@ import { SessionActivityComponent } from './session-activity.component';
 const CANDIDATE: SessionActivityApi = {
   id: 'activity-2',
   type: 'running',
+  family: 'running',
   startedAt: '2026-11-12T07:00:00.000Z',
   durationSeconds: 2700,
   distanceMeters: 8000,

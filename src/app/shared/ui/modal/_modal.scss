@@ -2,6 +2,12 @@
  * Style commun des modales (composant sh-modal, et modales ouvertes par le service ng-zorro avec la classe sh-modal).
  * Même fond, bordures et rayon que les cartes du tableau de bord, quel que soit le thème Ant Design sombre.
  */
+/* Modale ouverte plus haut dans la fenêtre, pour limiter le défilement sur les grandes séances. */
+.ant-modal.sh-modal {
+  top: 1rem;
+  padding-bottom: 1rem;
+}
+
 .sh-modal .ant-modal-content {
   overflow: hidden;
   border: 1px solid var(--sh-border);

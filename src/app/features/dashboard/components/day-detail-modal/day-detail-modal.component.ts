@@ -113,14 +113,9 @@ export class DayDetailModalComponent {
     return disciplineStyleOf(typeKey);
   }
 
-  /** Libellé du référentiel d'une discipline, ou la clé si elle est absente de la légende. */
-  protected labelOf(typeKey: string): string {
-    return this.state.legend().find((entry) => entry.typeKey === typeKey)?.label ?? typeKey;
-  }
-
-  /** Heure de début de la séance, ou « Sans heure ». */
+  /** Heure de début de la séance. */
   protected timeOf(session: WeekMiniSession): string {
-    return session.startTime ?? TEXTS.dashboard.detail.noSample;
+    return session.startTime;
   }
 
   protected openSession(id: string): void {

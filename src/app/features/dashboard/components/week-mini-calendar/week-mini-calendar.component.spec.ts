@@ -51,7 +51,12 @@ const course = {
   disciplineTypeKey: 'running',
 };
 const velo = { id: 'session-velo', date: MONDAY, startTime: '07:00', disciplineTypeKey: 'cycling' };
-const inconnue = { id: 'session-golf', date: MONDAY, startTime: null, disciplineTypeKey: 'golf' };
+const inconnue = {
+  id: 'session-golf',
+  date: MONDAY,
+  startTime: '10:00',
+  disciplineTypeKey: 'golf',
+};
 
 const legend = [
   { typeKey: 'running', label: 'Course à pied' },
@@ -78,6 +83,29 @@ describe('WeekMiniCalendarComponent', () => {
     // Chaque séance est dans la case de son jour : le vélo le lundi 9, la course le mercredi 11.
     expect(dayNumberOf(veloButton)).toBe('9');
     expect(dayNumberOf(courseButton)).toBe('11');
+  });
+
+  it('marque une séance réalisée d’une pastille et l’annonce dans son libellé', async () => {
+    await render(WeekMiniCalendarComponent, {
+      inputs: {
+        days: days({ [WEDNESDAY]: [{ ...course, status: 'realisee' }], [MONDAY]: [velo] }),
+        legend,
+      },
+      on: {
+        previous: vi.fn(),
+        next: vi.fn(),
+        current: vi.fn(),
+        retry: vi.fn(),
+        sessionSelected: vi.fn(),
+      },
+    });
+
+    const done = screen.getByRole('button', {
+      name: 'Séance Course à pied, 18:00. Ouvrir la séance (Réalisée)',
+    });
+    expect(done.querySelector('.week-mini__done')).not.toBeNull();
+    const planned = screen.getByRole('button', { name: 'Séance Vélo, 07:00. Ouvrir la séance' });
+    expect(planned.querySelector('.week-mini__done')).toBeNull();
   });
 
   it('émet l’identifiant de la séance au clic', async () => {
@@ -108,7 +136,7 @@ describe('WeekMiniCalendarComponent', () => {
     });
 
     expect(
-      screen.getByRole('button', { name: 'Séance golf, sans heure. Ouvrir la séance' }),
+      screen.getByRole('button', { name: 'Séance golf, 10:00. Ouvrir la séance' }),
     ).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });

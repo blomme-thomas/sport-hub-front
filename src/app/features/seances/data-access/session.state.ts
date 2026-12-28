@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { SessionModalService } from '../../../core/layout/session-modal.service';
 import { AppError } from '../../../core/http/app-error';
 import { toAppError } from '../../../core/http/problem-details.mapper';
 import { MAX_DURATION_MINUTES, MAX_MODULES, MIN_DURATION_MINUTES } from '../models/session-options';
@@ -31,6 +32,7 @@ export class SessionState {
   private readonly disciplinesApi = inject(DisciplinesApi);
   private readonly activitiesApi = inject(SessionActivitiesApi);
   private readonly exportApi = inject(SessionExportApi);
+  private readonly sessionModal = inject(SessionModalService);
   private readonly exportingValue = signal(false);
   private readonly disciplineOptionsValue = signal<readonly { typeKey: string; label: string }[]>(
     [],
@@ -240,6 +242,25 @@ export class SessionState {
     }
   }
 
+  /** Supprime la séance (et sa série si elle est récurrente). `false` et erreur conservée en cas d'échec. */
+  async delete(): Promise<boolean> {
+    const session = this.sessionValue();
+    if (session === null || this.savingValue()) {
+      return false;
+    }
+    this.savingValue.set(true);
+    this.saveErrorValue.set(null);
+    try {
+      await firstValueFrom(this.sessionsApi.delete(session.id));
+      return true;
+    } catch (error) {
+      this.saveErrorValue.set(asAppError(error));
+      return false;
+    } finally {
+      this.savingValue.set(false);
+    }
+  }
+
   /**
    * Télécharge le JSON de la séance avec son activité réalisée. Sans activité liée, ne fait rien.
    * Une erreur (réseau, 404) est notifiée par l'intercepteur HTTP ; l'écran reste affiché.
@@ -269,6 +290,7 @@ export class SessionState {
     return this.runActivityWrite(async () => {
       const api = await firstValueFrom(this.sessionsApi.linkActivity(session.id, activityId));
       this.apply(toSession(api, (key) => this.labels.get(key) ?? key));
+      this.sessionModal.markActivityLinkChanged();
     });
   }
 
@@ -282,6 +304,7 @@ export class SessionState {
       await firstValueFrom(this.sessionsApi.unlinkActivity(session.id));
       const api = await firstValueFrom(this.sessionsApi.get(session.id));
       this.apply(toSession(api, (key) => this.labels.get(key) ?? key));
+      this.sessionModal.markActivityLinkChanged();
     });
   }
 
@@ -319,7 +342,7 @@ export class SessionState {
         return;
       }
       this.candidatesValue.set(
-        candidates.filter((activity) => activity.type === session.disciplineTypeKey),
+        candidates.filter((activity) => activity.family === session.disciplineTypeKey),
       );
       this.linkedDetailValue.set(linked);
     } catch (error) {

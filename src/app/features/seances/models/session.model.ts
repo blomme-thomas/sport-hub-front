@@ -1,3 +1,5 @@
+import type { SessionNutrition } from '../../../shared/nutrition/session-nutrition';
+
 import type { TargetZonesApi } from './session.api-model';
 
 export type SessionStatus = 'planifiee' | 'realisee' | 'manquee';
@@ -24,7 +26,9 @@ export interface Session {
   disciplineTypeKey: string;
   disciplineLabel: string;
   durationMinutes: number;
-  startTime: string | null;
+  startTime: string;
+  /** Récurrence de la série : une suppression efface toute la série si elle est hebdomadaire. */
+  recurrence: string;
   status: SessionStatus;
   modifiedManually: boolean;
   description: string | null;
@@ -33,6 +37,8 @@ export interface Session {
   objectives: SessionObjectives;
   achievement: SessionAchievement | null;
   linkedActivity: LinkedActivity | null;
+  /** Glucides et hydratation visés pour la séance. */
+  nutrition: SessionNutrition;
 }
 
 /** Objectifs saisis à la création : distance cible et répartition cible par zone (Z1 à Z5, en %). */

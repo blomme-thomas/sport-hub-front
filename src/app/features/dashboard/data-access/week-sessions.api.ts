@@ -7,7 +7,7 @@ import type { WeekMiniDiscipline, WeekMiniSession } from '../models/week-mini-ca
 interface SessionOccurrenceApi {
   sessionId: string;
   date: string;
-  startTime: string | null;
+  startTime: string;
   disciplineTypeKey: string;
   status: string;
 }
@@ -40,12 +40,13 @@ export class WeekSessionsApi {
       .pipe(
         map((response) =>
           response.items
-            .filter((item) => item.status === 'planifiee')
+            .filter((item) => item.status === 'planifiee' || item.status === 'realisee')
             .map((item) => ({
               id: item.sessionId,
               date: item.date,
               startTime: item.startTime,
               disciplineTypeKey: item.disciplineTypeKey,
+              status: item.status === 'realisee' ? 'realisee' : 'planifiee',
             })),
         ),
       );

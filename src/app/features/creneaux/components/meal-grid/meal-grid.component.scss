@@ -1,0 +1,135 @@
+:host {
+  display: block;
+}
+
+.meal-grid__wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  background: var(--sh-surface);
+}
+
+.meal-grid {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th,
+  td {
+    border-bottom: 1px solid var(--sh-border);
+    border-left: 1px solid var(--sh-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th:first-child,
+  td:first-child {
+    border-left: none;
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.meal-grid__corner {
+  width: 6rem;
+}
+
+.meal-grid__day {
+  padding: 0.75rem 0.5rem;
+  color: var(--sh-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.meal-grid__meal {
+  padding: 0.75rem;
+  font-weight: 600;
+}
+
+.meal-grid__cell {
+  position: relative;
+  min-height: 5.5rem;
+  padding: 0.25rem;
+  transition: background-color 0.15s;
+
+  &--hover {
+    background: var(--sh-surface-raised);
+    box-shadow: inset 0 0 0 2px var(--sh-accent);
+  }
+}
+
+/* Carte d'un repas placé : le nom ouvre la fiche, la croix à droite retire le repas. */
+.meal-grid__placed {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  border: 1px solid var(--sh-border);
+  border-left: 3px solid var(--sh-accent);
+  border-radius: var(--sh-radius-sm);
+  background: var(--sh-surface-raised);
+  color: var(--sh-text);
+  font-size: 0.8125rem;
+}
+
+.meal-grid__open {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--sh-focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.meal-grid__remove {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--sh-radius-sm) var(--sh-radius-sm) 0;
+  background: transparent;
+  color: var(--sh-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--sh-danger);
+  }
+
+  &:focus-visible {
+    outline: var(--sh-focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+/* Période choisie : les colonnes des jours sélectionnés sont mises en évidence. */
+.meal-grid__day {
+  user-select: none;
+  cursor: pointer;
+
+  &--selected {
+    color: var(--sh-text);
+    background: var(--sh-surface-raised);
+    box-shadow: inset 0 -2px 0 var(--sh-accent);
+  }
+}
+
+.meal-grid__cell--selected {
+  background: color-mix(in srgb, var(--sh-accent) 10%, transparent);
+}
