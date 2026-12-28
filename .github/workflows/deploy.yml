@@ -1,0 +1,61 @@
+name: deploy
+
+# Déploie uniquement le front sur bonsai, à la mise en production (merge dans main) ou à la main.
+# Le back a son propre workflow dans sport-hub-back : ce workflow ne touche pas à l'API ni à Postgres.
+# Le compose de l'application vient du dépôt back (il est déjà sur bonsai après le premier déploiement du back).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-bonsai-front
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      SSH: ssh -i /home/runner/.ssh/deploy_key -o UserKnownHostsFile=/home/runner/.ssh/known_hosts thomas@${{ vars.DEPLOY_HOST }}
+    steps:
+      - name: Récupérer le code du front
+        uses: actions/checkout@v4
+
+      - name: Connexion au tailnet
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
+      - name: Clé SSH et vérification de l'empreinte de bonsai
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          EXPECTED_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          FINGERPRINT=$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}')
+          if [ "$FINGERPRINT" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "Empreinte de bonsai inattendue, déploiement annulé."
+            exit 1
+          fi
+
+      - name: Construire l'image du front
+        run: docker build -t sport-hub-front:$GITHUB_SHA .
+
+      - name: Envoyer l'image sur bonsai
+        run: docker save sport-hub-front:$GITHUB_SHA | gzip | $SSH 'gunzip | docker load'
+
+      - name: Mettre à jour FRONT_TAG et redémarrer le front
+        run: |
+          $SSH "cd /opt/sport-hub/app && test -f docker-compose.yml && touch images.env && (grep -v '^FRONT_TAG=' images.env || true) > images.tmp && echo FRONT_TAG=$GITHUB_SHA >> images.tmp && mv images.tmp images.env && chmod 600 images.env"
+          $SSH 'cd /opt/sport-hub/app && docker compose --env-file images.env up -d --no-deps front'
+
+      - name: Vérifier que le front répond
+        run: |
+          $SSH 'for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && exit 0; sleep 3; done; exit 1'
