@@ -56,21 +56,8 @@ test.describe('Commentaire de l’activité réalisée', () => {
         };
         return route.fulfill({ json: stored });
       }
-      return stored === null
-        ? route.fulfill({
-            status: 404,
-            contentType: 'application/problem+json',
-            json: {
-              type: 'urn:sport-hub:problem:activity-comment-not-found',
-              title: 'Not Found',
-              status: 404,
-              detail: 'Aucun commentaire pour cette activité.',
-              instance: '/api/activities',
-              code: 'ACTIVITY_COMMENT_NOT_FOUND',
-              correlationId: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e',
-            },
-          })
-        : route.fulfill({ json: stored });
+      // Contrat du back : 204 sans corps tant qu'aucun commentaire n'existe.
+      return stored === null ? route.fulfill({ status: 204 }) : route.fulfill({ json: stored });
     });
 
     const sessionPage = new SessionPage(page);
