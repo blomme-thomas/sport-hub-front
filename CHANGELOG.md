@@ -3,9 +3,20 @@
 Toutes les évolutions notables de `sport-hub-front` sont listées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions au sens [SemVer](https://semver.org/lang/fr/).
 
-## [0.1.0]
+## [1.0.0]
 
-Première version du dashboard sport-hub.
+Première mise en production du dashboard sur bonsai, derrière Tailscale.
+
+### Ajouté
+
+- Alimentation : menu Nutrition, base d'aliments consultable et modifiable, recettes (liste, consultation, création), calendrier alimentaire avec liste de courses, import JSON d'aliments et de recettes.
+- Séances : heure de début obligatoire, carte des séances programmées, glucides et hydratation dans la création, la modification et l'import (format `plan-seances` v2).
+- Tableau de bord : la répartition par sport lit la famille fournie par l'API, renforcement compris ; export JSON de la semaine affichée, avec navigation par semaine.
+- Déploiement : image Docker du front servie par nginx, qui relaie `/api` vers l'API ; déploiement automatique à la mise en production.
+
+### Modifié
+
+- Dépendances mises à jour (Dependabot, jsdom 31, Angular, actions GitHub).
 
 ### Socle
 
