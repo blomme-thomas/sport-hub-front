@@ -3,6 +3,16 @@
 Toutes les évolutions notables de `sport-hub-front` sont listées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions au sens [SemVer](https://semver.org/lang/fr/).
 
+## [1.0.2]
+
+### Ajouté
+
+- Chemin de l'app configurable au build (`APP_BASE_PATH`, par exemple `/sporthub/`) pour servir le dashboard derrière une passerelle sur bonsai. L'URL de l'API se déduit de ce chemin.
+
+### Corrigé
+
+- Tests e2e alignés sur le comportement réel : mini-calendrier, import JSON, commentaire d'activité (204 sans corps quand il n'existe pas).
+
 ## [1.0.0]
 
 Première mise en production du dashboard sur bonsai, derrière Tailscale.
