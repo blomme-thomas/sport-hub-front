@@ -47,7 +47,9 @@ jobs:
           fi
 
       - name: Construire l'image du front
-        run: docker build -t sport-hub-front:$GITHUB_SHA .
+        env:
+          APP_BASE_PATH: ${{ vars.APP_BASE_PATH || '/' }}
+        run: docker build --build-arg APP_BASE_PATH="$APP_BASE_PATH" -t sport-hub-front:$GITHUB_SHA .
 
       - name: Envoyer l'image sur bonsai
         run: docker save sport-hub-front:$GITHUB_SHA | gzip | $SSH 'gunzip | docker load'
