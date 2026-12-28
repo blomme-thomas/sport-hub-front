@@ -34,6 +34,16 @@
       "done": "Synchronisation terminée : {created} nouvelle(s) activité(s), {updated} mise(s) à jour.",
       "upToDate": "Synchronisation terminée : aucune nouvelle activité."
     },
+    "weekExport": {
+      "label": "Exporter la semaine",
+      "exporting": "Export de la semaine en cours",
+      "hint": "Télécharge le bilan JSON de la semaine affichée, pour le transmettre à une IA",
+      "chooseWeek": "Choisir la semaine à exporter",
+      "previous": "Semaine précédente",
+      "next": "Semaine suivante",
+      "current": "Revenir à la semaine en cours",
+      "weekLabel": "Semaine {week} · du {from} au {to}"
+    },
     "status": {
       "loading": "Chargement des statistiques en cours",
       "period": "Statistiques affichées sur {period}"

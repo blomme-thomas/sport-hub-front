@@ -23,9 +23,13 @@ export class DashboardKpisState {
   private readonly api = inject(DashboardKpisApi);
   private readonly dashboard = inject(DashboardState);
 
-  private readonly response = resource<DashboardKpisResponseApi, DashboardPeriod>({
-    params: () => this.dashboard.period(),
-    loader: ({ params }) => firstValueFrom(this.api.get(params)),
+  /** Période et lundi de la semaine choisie : tout changement recharge les indicateurs. */
+  private readonly response = resource<
+    DashboardKpisResponseApi,
+    { period: DashboardPeriod; anchor: string }
+  >({
+    params: () => ({ period: this.dashboard.period(), anchor: this.dashboard.anchor() }),
+    loader: ({ params }) => firstValueFrom(this.api.get(params.period, params.anchor)),
   });
 
   /** Réponse brute, partagée avec « Vos performances » pour ne pas la demander deux fois. */

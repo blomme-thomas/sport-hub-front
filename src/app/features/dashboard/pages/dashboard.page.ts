@@ -52,6 +52,7 @@ import { RecentActivitiesState } from '../data-access/recent-activities.state';
 import { UpcomingSessionsState } from '../data-access/upcoming-sessions.state';
 import { WeekMiniCalendarState } from '../data-access/week-mini-calendar.state';
 import { GarminSyncState } from '../data-access/garmin-sync.state';
+import { WeekExportState } from '../data-access/week-export.state';
 import type { DashboardPeriod } from '../models/training-stats.model';
 import { SessionModalService } from '@core/layout/session-modal.service';
 import { fill, TEXTS } from '@shared/texts/texts';
@@ -99,6 +100,7 @@ const AXIS_UNITS: Partial<Record<DashboardKpi['id'], string>> = {
     DashboardAdviceState,
     WeeklyGoalState,
     GarminSyncState,
+    WeekExportState,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -125,6 +127,8 @@ export class DashboardPage {
   private readonly sessionModal = inject(SessionModalService);
 
   protected readonly garminSync = inject(GarminSyncState);
+
+  protected readonly weekExport = inject(WeekExportState);
 
   private readonly modal = inject(NzModalService);
   private readonly messages = inject(NzMessageService);

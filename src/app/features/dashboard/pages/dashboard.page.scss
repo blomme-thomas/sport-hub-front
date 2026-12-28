@@ -24,6 +24,12 @@
   gap: 0.75rem;
 }
 
+.dashboard__week-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .dashboard__title {
   margin: 0;
   font-size: 1.5rem;
