@@ -1,6 +1,6 @@
 {
   "name": "sport-hub-front",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Dashboard Angular de sport-hub : données Garmin et entraînements planifiés.",
   "private": true,
   "license": "UNLICENSED",
