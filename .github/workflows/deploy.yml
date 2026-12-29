@@ -48,7 +48,7 @@ jobs:
 
       - name: Construire l'image du front
         env:
-          APP_BASE_PATH: ${{ vars.APP_BASE_PATH || '/' }}
+          APP_BASE_PATH: ${{ vars.APP_BASE_PATH || '/sporthub/' }}
         run: docker build --build-arg APP_BASE_PATH="$APP_BASE_PATH" -t sport-hub-front:$GITHUB_SHA .
 
       - name: Envoyer l'image sur bonsai
@@ -61,4 +61,4 @@ jobs:
 
       - name: Vérifier que le front répond
         run: |
-          $SSH 'for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && exit 0; sleep 3; done; exit 1'
+          $SSH 'for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/sporthub/ && exit 0; sleep 3; done; exit 1'
