@@ -3,6 +3,13 @@
 Toutes les évolutions notables de `sport-hub-front` sont listées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions au sens [SemVer](https://semver.org/lang/fr/).
 
+## [1.0.3]
+
+### Corrigé
+
+- Déploiement : la vérification de santé du front passe par la passerelle sur `/sporthub/`, et le chemin par défaut du build est `/sporthub/`.
+- CI : la release GitHub et son tag sont créés aussi pour les merges de release nommés `release: x.y.z`.
+
 ## [1.0.2]
 
 ### Ajouté
